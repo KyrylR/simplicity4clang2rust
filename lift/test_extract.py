@@ -63,6 +63,15 @@ def check_rejections(variant):
     for lift, file, before, after, reason in [
         (extract.extract, "sha256.c", "uint32_t t1 =", "int32_t t1 =", "has type"),
         (extract.extract, "jets.c", "bool x = readBit", "int x = readBit", "has type"),
+        (extract_machine.extract, "eval.c", "set_tco_flag(&stack[pc], false)",
+         "set_tco_flag(&stack[pc], true)", "root mode"),
+        (extract_machine.extract, "eval.c", "if (dag[pc].jet)", "if (!dag[pc].jet)", "jet dispatch"),
+        (extract_machine.extract, "eval.c", "set_case_last_flag(&stack[pc], bit)",
+         "set_case_last_flag(&stack[pc], !bit)", "branch memory"),
+        (extract_machine.extract, "eval.c", "backward(state.activeReadFrame, type_dag[PROJ_A",
+         "forward(state.activeReadFrame, type_dag[PROJ_A", "backward"),
+        (extract_machine.extract, "eval.c", "pad( INJR == dag[pc].tag",
+         "pad( INJL == dag[pc].tag", "injection padding"),
         (extract_roots.extract, "dag.c", "weight >> 32", "weight >> 31", "jet weight shift"),
         (extract_types.extract, "type.c", "typeArg[1]].skip", "typeArg[0]].skip", "skip selection"),
         (extract_admission.extract, "eval.c", "CASE == dag[i].tag ? CHECK_CASE",
@@ -79,7 +88,7 @@ def check_rejections(variant):
                 raise
         else:
             raise ValueError(f"accepted {after} in {file}")
-    print("Rejected changes to local types, skip targets, case guards, jet pricing and budget clipping")
+    print("Rejected changes to local types, dispatch, skip targets, case guards, jet pricing and budget clipping")
 
 
 def check_changes(source, scratch):
@@ -89,7 +98,9 @@ def check_changes(source, scratch):
     originals = {}
     for lift, file, before, after, expected, save in [
         (extract_machine.extract, "eval.c", "set_tco_flag(&stack[dag[pc].child[0]], false)",
-         "set_tco_flag(&stack[dag[pc].child[0]], true)", "run true s ;;; run tail t", None),
+         "set_tco_flag(&stack[dag[pc].child[0]], true)", "dispatch true s ;;; dispatch tail t", None),
+        (extract_machine.extract, "eval.c", "set_tco_flag(&stack[dag[pc].child[1]], true)",
+         "set_tco_flag(&stack[dag[pc].child[1]], false)", ".moveFrame ;;; dispatch false t", "MachineC"),
         (extract_wire.extract, "bitstream.c", "if (30 < n)", "if (29 < n)", "if 29 < n", "WireC"),
         (extract_witness.extract, "sha256.c", "448 <= len", "449 <= len", "if 449 ≤", "WitnessC"),
         (extract.extract, "sha256.c", "0x428a2f98U", "0x428a2f99U", "0x428a2f99#32", None),

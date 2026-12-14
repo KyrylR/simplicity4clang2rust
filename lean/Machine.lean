@@ -10,25 +10,29 @@ open Simplicity Simplicity.BitMachine Simplicity.Paper
 
 variable {J : Ty → Ty → Type} {A B : Ty}
 
+def exactLayout : Layout := ⟨Ty.bitSize, fun right a b => if right then Ty.padR a b else Ty.padL a b⟩
+
+def run (tail : Bool) (t : Term J A B) : Program := dispatch exactLayout tail t
+
 private theorem shift_eq (tail : Bool) (n : Nat) (p : Program) :
     shift tail n p = tcoShift tail n p := by cases tail <;> rfl
 
-theorem schedule (tail : Bool) (t : Term J A B) (core : t.IsCore) :
+theorem schedule (tail : Bool) (t : Term J A B) :
     run tail t = tcoTranslate tail t := by
-  induction t generalizing tail <;> simp only [Term.IsCore] at core
-  all_goals try contradiction
-  all_goals cases tail <;> simp_all [run, tcoTranslate, shift_eq]
+  unfold run
+  induction t generalizing tail <;> cases tail <;>
+    simp_all [dispatch, tcoTranslate, shift_eq, exactLayout, Ty.padL, Ty.padR]
 
 theorem off (t : Term J A B) (core : t.IsCore) (a : A.Sem) (ctx : Context) :
     exec (run false t) (fillContext ctx (localBegin B a)) =
       .running (fillContext ctx (localEnd a (t.evalCore core a))) := by
-  rw [schedule false t core]
+  rw [schedule false t]
   exact translateOff_correct t core a ctx
 
 theorem on (t : Term J A B) (core : t.IsCore) (a : A.Sem) (ctx : Context) :
     exec (run true t) (fillContext ctx (localBegin B a)) =
       exec .dropFrame (fillContext ctx (localEnd a (t.evalCore core a))) := by
-  rw [schedule true t core]
+  rw [schedule true t]
   exact translateOn_correct t core a ctx
 
 /-- Successful admission rules out clipping. The C cell count then bounds every abstract state. -/
@@ -46,7 +50,7 @@ theorem cells (bits : Nat) (price : StaticAnalysis.JetCost J) (t : Term J A B) (
   split at accepted
   · contradiction
   · rename_i fits
-    rw [schedule false t core] at visited
+    rw [schedule false t] at visited
     have bound := tco_cellBound_correct t core a visited
     rw [tcoTotalCells_admission bits price t core] at fits ⊢
     unfold Admission.clip at fits ⊢

@@ -42,4 +42,4 @@ private def audit (modules : List Name) : CoreM Unit := do
   `WireC, `WireBits, `WireNatural, `WireAgreement,
   `WitnessC, `Witness, `RustWitness, `Commitments, `Jets, `RustAgreement, `RustExecution,
   `AdmissionC, `AdmissionRules, `AdmissionRows, `RustAdmission, `Coverage,
-  `TypeC, `TypeAgreement, `RootsC, `Word, `Roots, `MachineC, `Machine, `RustMachine]
+  `TypeC, `TypeAgreement, `RootsC, `Word, `Roots, `MachineC, `Machine, `Workspace, `RustMachine]

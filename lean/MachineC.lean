@@ -9,19 +9,28 @@ open Simplicity Simplicity.BitMachine
 def shift (tail : Bool) (n : Nat) (p : Program) : Program :=
   if tail then .fwd n ;;; p else .fwd n ;;; p ;;; .bwd n
 
-def run {J : Ty → Ty → Type} (tail : Bool) : {A B : Ty} → Term J A B → Program
-  | A, _, .iden => if tail then .copy A.bitSize ;;; .dropFrame else .copy A.bitSize
+structure Layout where
+  width : Ty → Nat
+  pad : Bool → Ty → Ty → Nat
+
+section
+variable (layout : Layout)
+
+def dispatch {J : Ty → Ty → Type} (tail : Bool) : {A B : Ty} → Term J A B → Program
+  | A, _, .iden => if tail then .copy (layout.width A) ;;; .dropFrame else .copy (layout.width A)
   | _, _, .unit => if tail then .dropFrame else .nop
   | _, _, .comp (B := B) s t =>
-      .newFrame B.bitSize ;;; run tail s ;;; .moveFrame ;;; run true t
-  | _, _, .pair s t => run false s ;;; run tail t
-  | _, .sum B C, .injl t => .write false ;;; .skip (Ty.padL B C) ;;; run tail t
-  | _, .sum B C, .injr t => .write true ;;; .skip (Ty.padR B C) ;;; run tail t
+      .newFrame (layout.width B) ;;; dispatch tail s ;;; .moveFrame ;;; dispatch true t
+  | _, _, .pair s t => dispatch false s ;;; dispatch tail t
+  | _, .sum B C, .injl t => .write false ;;; .skip (layout.pad false B C) ;;; dispatch tail t
+  | _, .sum B C, .injr t => .write true ;;; .skip (layout.pad true B C) ;;; dispatch tail t
   | .prod (.sum A B) _, _, .case s t =>
-      .branch (shift tail (1 + Ty.padL A B) (run tail s))
-              (shift tail (1 + Ty.padR A B) (run tail t))
-  | _, _, .take t => run tail t
-  | .prod A _, _, .drop t => shift tail A.bitSize (run tail t)
+      .branch (shift tail (1 + layout.pad false A B) (dispatch tail s))
+              (shift tail (1 + layout.pad true A B) (dispatch tail t))
+  | _, _, .take t => dispatch tail t
+  | .prod A _, _, .drop t => shift tail (layout.width A) (dispatch tail t)
   | _, _, _ => .abort
+
+end
 
 end ReferenceC.Machine

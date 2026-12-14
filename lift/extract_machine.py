@@ -65,8 +65,8 @@ def sequential(statements, composition):
     left = invoke(before, 0, "pc")
     right = invoke(second, 1, RETURN)
     if composition:
-        return f".newFrame B.bitSize ;;; run {left} s ;;; .moveFrame ;;; run {right} t"
-    return f"run {left} s ;;; run {right} t"
+        return f".newFrame (layout.width B) ;;; dispatch {left} s ;;; .moveFrame ;;; dispatch {right} t"
+    return f"dispatch {left} s ;;; dispatch {right} t"
 
 
 def shifted(statements, is_case):
@@ -92,9 +92,9 @@ def shifted(statements, is_case):
     require(bwd == ("call", "backward", READ, restore) and ret == ("=", "pc", RETURN), "backward")
     mode = invoke(call, index, RESUME)
     if is_case:
-        return (f".branch (shift tail (1 + Ty.padL A B) (run {mode} s))\n"
-                f"              (shift tail (1 + Ty.padR A B) (run {mode} t))")
-    return f"shift tail A.bitSize (run {mode} t)"
+        return (f".branch (shift tail (1 + layout.pad false A B) (dispatch {mode} s))\n"
+                f"              (shift tail (1 + layout.pad true A B) (dispatch {mode} t))")
+    return f"shift tail (layout.width A) (dispatch {mode} t)"
 
 
 def leaves(cases):
@@ -108,13 +108,31 @@ def leaves(cases):
             ("block", ("call", "simplicity_copyBits", WRITE, READ, width("IDEN_A")))), "identity copy")
 
 
+def dispatch(unit):
+    """Only the no-jet branch reaches the Core switch without changing the tag."""
+    pc, ret, mode, entry, loop, assertion, done = unit["runTCO"]["inner"][-1]["inner"]
+    require(expr(pc) == ("let", "pc", ("-", "len", 1)), "root index")
+    require(expr(ret) == ("=", RETURN, "len"), "root sentinel")
+    require(expr(mode) == ("call", "set_tco_flag", ("&", HERE), 0), "root mode")
+    require(expr(entry) == ("let", "calling", 1), "initial call")
+    require(assertion["range"]["begin"]["expansionLoc"]["file"] == "eval.c", "exit assertion")
+    require(expr(done) == ("return", "SIMPLICITY_NO_ERROR"), "exit status")
+
+    _, _, read, write, gate, select = loop["inner"][1]["inner"]
+    debug(read)
+    debug(write)
+    jet = ("jet", ("at", "dag", "pc"))
+    call = ("call", jet, WRITE, ("*", READ), "env")
+    check = ("branch", ("!", call), ("return", "SIMPLICITY_ERR_EXEC_JET"))
+    require(expr(gate) == ("branch", jet, ("block", check, ("=", "tag", "UNIT"))), "jet dispatch")
+    return switch(select, "tag", lambda statement: statement)
+
+
 def extract(directory):
     unit = read(directory, "eval.c")
     projections(unit)
     visit_flags(unit)
-    loop = unit["runTCO"]["inner"][-1]["inner"][-3]
-    select = loop["inner"][1]["inner"][-1]
-    cases = switch(select, "tag", lambda statement: statement)
+    cases = dispatch(unit)
     leaves(cases)
     guard, *child = cases["TAKE"]
     debug(guard)
@@ -136,19 +154,28 @@ open Simplicity Simplicity.BitMachine
 def shift (tail : Bool) (n : Nat) (p : Program) : Program :=
   if tail then .fwd n ;;; p else .fwd n ;;; p ;;; .bwd n
 
-def run {{J : Ty → Ty → Type}} (tail : Bool) : {{A B : Ty}} → Term J A B → Program
-  | A, _, .iden => if tail then .copy A.bitSize ;;; .dropFrame else .copy A.bitSize
+structure Layout where
+  width : Ty → Nat
+  pad : Bool → Ty → Ty → Nat
+
+section
+variable (layout : Layout)
+
+def dispatch {{J : Ty → Ty → Type}} (tail : Bool) : {{A B : Ty}} → Term J A B → Program
+  | A, _, .iden => if tail then .copy (layout.width A) ;;; .dropFrame else .copy (layout.width A)
   | _, _, .unit => if tail then .dropFrame else .nop
   | _, _, .comp (B := B) s t =>
       {sequential(cases['COMP'], True)}
   | _, _, .pair s t => {sequential(cases['PAIR'], False)}
-  | _, .sum B C, .injl t => .write false ;;; .skip (Ty.padL B C) ;;; run {take} t
-  | _, .sum B C, .injr t => .write true ;;; .skip (Ty.padR B C) ;;; run {take} t
+  | _, .sum B C, .injl t => .write false ;;; .skip (layout.pad false B C) ;;; dispatch {take} t
+  | _, .sum B C, .injr t => .write true ;;; .skip (layout.pad true B C) ;;; dispatch {take} t
   | .prod (.sum A B) _, _, .case s t =>
       {shifted(cases['CASE'], True)}
-  | _, _, .take t => run {take} t
+  | _, _, .take t => dispatch {take} t
   | .prod A _, _, .drop t => {shifted(cases['DROP'], False)}
   | _, _, _ => .abort
+
+end
 
 end ReferenceC.Machine"""
 

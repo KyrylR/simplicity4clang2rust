@@ -1,4 +1,4 @@
-import Machine
+import Workspace
 import SimplicityCore.Verification.BitMachine
 
 /-! Compare C's lifted tail-call schedule and the extracted Rust interpreter on one input. -/
@@ -21,9 +21,10 @@ variable {J : Ty → Ty → Type} {Env : Type} {js : JetSem J Env} {env : Env}
   {witness words cells : Slice Std.U8} {reads writes : Slice bit_machine.Frame}
   {calls : Slice bit_machine.CallStep} {fuel : Std.U32}
 
-/-- The two machines can use different amounts of scratch space. The C schedule starts
-in the non-tail mode. The Rust interpreter needs its own non-tail resource bounds. -/
-theorem rust_run_eq
+/-- Equal output values under different schedules. The lifted C root starts in
+non-tail mode and may make tail calls. The extracted Rust core interpreter uses
+its own non-tail workspace. The public spend adapter has a separate traversal. -/
+theorem rust_output_eq
     (compatible : JetCompatible profile js env jetId)
     (arena : WfNodeArena js.toJetRoot jetId tys tmrs tl.val τ nodes roots nl.val si ti terms)
     (payload : PayloadsWf τ nodes nl.val si ti terms witness words)
@@ -35,13 +36,16 @@ theorem rust_run_eq
     (frames : StaticAnalysis.totalFrames t ≤ min (min reads.length writes.length) U32.max)
     (stack : maxStack t ≤ min calls.length U32.max) (steps : execSteps t ≤ fuel.val) :
     ∃ b : (τ (ti ⟨index.val, live⟩)).Sem,
-      exec (run false t) (fillContext emptyCtx (localBegin (τ (ti ⟨index.val, live⟩)) a)) =
+      exec (dispatch cLayout false t) (fillContext emptyCtx (localBegin (τ (ti ⟨index.val, live⟩)) a)) =
         .running (fillContext emptyCtx (localEnd a b)) ∧
       ∃ frame out rf wf cs,
         bit_machine.run profile tys tl nodes roots nl index witness words cells reads writes calls fuel =
           ok (.Ok frame, out, rf, wf, cs) ∧
         frame.start.val = (τ (si ⟨index.val, live⟩)).bitSize ∧
         CellsMatch out frame.start.val (encode b) := by
+  have fits : StaticAnalysis.totalCells t ≤ U32.max := le_trans space (Nat.min_le_right _ _)
+  rw [SimplicityCore.Verification.Common.u32_max_eq] at fits
+  rw [layout_eq false t (Nat.lt_succ_of_le fits)]
   subst t
   obtain ⟨_, out, rf, wf, cs, executed, result⟩ :=
     exec_into_refines_eval compatible arena payload index live cells reads writes calls fuel a input

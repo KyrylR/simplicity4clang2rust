@@ -47,7 +47,7 @@ Rust's type builder reports `BitWidthOverflow` above 2,147,483,647 bits. [`width
 
 ## What would make the checks fail?
 
-[Extraction controls](../lift/test_extract.py) reject unsupported C forms and check that semantic edits reach the generated code. [Four altered definitions](../scripts/run-lean.sh) must compile and then break their corresponding proofs. They change the second child of a commitment, the strict minimum, the positive-integer width limit and the SHA-256 padding threshold. The runner checks for the expected diagnostic.
+[Extraction controls](../lift/test_extract.py) reject unsupported C forms and check that semantic edits reach the generated code. [Five altered definitions](../scripts/run-lean.sh) must compile and then break their corresponding proofs. They change the second child of a commitment, the strict minimum, the positive-integer width limit, the SHA-256 padding threshold and the second call mode of composition. The runner checks for the expected diagnostic.
 
 [Six native controls](../scripts/negative-controls.sh) rebuild temporary C variants that change equality, SHA finalization, signature verification, fee totals, a written bit count or a type width. Each must produce the expected mismatch. The signed-spend controls require the known digest and verdict differences. A missing control fails the run.
 

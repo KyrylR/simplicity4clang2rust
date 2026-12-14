@@ -69,5 +69,6 @@ fi
     expect_failure ReferenceC Commitments 'hash cmr_compIV l l = hash Merkle.cmrCompIv l r' Compression
     expect_failure AdmissionC AdmissionRules 't.cost < lo * 1000'
     expect_failure WireC WireNatural 'n ≤ 29' WireBits
-    expect_failure WitnessC Witness 'omega could not prove the goal'
+    expect_failure WitnessC Witness '≤ 448'
+    expect_failure MachineC Machine 'case comp'
 )
