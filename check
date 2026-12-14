@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Run with the Rust project's own pinned Hax, Aeneas, Lean and Nix environment.
+set -euo pipefail
+base=$(cd "$(dirname "$0")" && pwd)
+cd "$base"
+source upstream.lock
+
+case ${1:-all} in
+    all|connector|upstream|binary|native|lean) mode=${1:-all} ;;
+    *) echo 'Usage: ./check [all|connector|upstream|binary|native|lean] [Program.base64 ...]' >&2; exit 2 ;;
+esac
+if (( $# )); then shift; fi
+
+repo=${RUST4SIMPLICITY_DIR:-"$base/.deps/rust4simplicity"}
+if [[ ! -d "$repo" && -z ${RUST4SIMPLICITY_DIR:-} ]]; then
+    mkdir -p .deps
+    fresh=$(mktemp -d "$base/.deps/rust.XXXXXXXX")
+    trap 'rm -rf "$fresh"' EXIT
+    git init -q "$fresh"
+    git -C "$fresh" fetch -q --depth=1 https://github.com/KyrylR/rust4simplicity.git "$RUST_COMMIT"
+    git -C "$fresh" checkout -q --detach FETCH_HEAD
+    mv "$fresh" "$repo"
+    trap - EXIT
+fi
+repo=$(cd "$repo" && pwd)
+if [[ $(git -C "$repo" rev-parse HEAD) != "$RUST_COMMIT" ]]; then
+    echo "Expected rust4simplicity at $RUST_COMMIT. Set RUST4SIMPLICITY_DIR to that checkout." >&2
+    exit 1
+fi
+export RUST4SIMPLICITY_DIR="$repo"
+echo "Checking KyrylR/rust4simplicity $RUST_COMMIT"
+exec nix develop "$repo" --no-update-lock-file --command bash "$base/scripts/check.sh" "$mode" "$@"
