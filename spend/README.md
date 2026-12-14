@@ -1,7 +1,8 @@
 # Signed Elements spends
 
-`compare.rs` creates a single-leaf Taproot output for `Policy::Key` (Simplicity
-leaf version `0xbe`) and checks its control block with the Elements library.
+`compare.rs` creates one single-leaf Taproot output for a key and one for a
+key with a height lock. It checks both control blocks with the Elements library
+using Simplicity leaf version `0xbe`.
 One synthetic input spends 100,000 explicit units into a payment and a fee.
 Two public test scalars supply deterministic BIP340 signatures in process.
 The stack holds the signature, program, CMR, control block and optional annex.
@@ -15,9 +16,23 @@ driver checks the returned identity hash on success. It also compares the
 signing digest on every case using C's internal `txEnv.sigAllHash` and Rust's
 `try_sighash_all`. Only success and a failed jet are expected.
 
-**11 matched cases agree, with 4 accepts and 7 rejects.** A one-bit signature
-change, a wrong key and moving one unit from payment to fee all invalidate the
-signature. Signing the changed transaction restores acceptance.
+**22 matched cases agree, with 9 accepts and 13 rejects.**
+
+| What changes | Accepted | Rejected |
+| --- | ---: | ---: |
+| Original key spend, signature bit, signer and fee | 2 | 3 |
+| Committed payment, new issuance and reissuance, each with stale and fresh signatures | 3 | 3 |
+| Height lock at 100, each transaction independently signed | 2 | 3 |
+| Two annexes and three signing inputs per annex | 2 | 4 |
+
+Moving one unit from payment to fee invalidates the signature. Signing the
+changed transaction restores acceptance. The commitment and issuance cases
+also change the digest. They exercise serialization and signature checks
+without validating balance, range proofs, token ownership or issuance rules.
+
+The height policy accepts lock heights 100 and 101. Height 99, a timestamp
+lock and a final input sequence all fail. These are script conditions on the
+transaction, independent of the current chain height.
 
 ## Annex boundary
 
@@ -49,7 +64,7 @@ at that revision. The runner executes the two libraries directly.
 
 These are finite native checks. They trust the generated fixture, Elements
 serialization and Taproot library, signer, and the small C reader. The reader
-supports only this transaction shape and one-byte CompactSizes. No real UTXO,
+supports only these transaction shapes and one-byte CompactSizes. No real UTXO,
 chain state, node validation, or general transaction parity proof is involved.
 
 ## Run just this comparison

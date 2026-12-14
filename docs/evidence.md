@@ -43,7 +43,7 @@ Rust's type builder reports `BitWidthOverflow` above 2,147,483,647 bits. [`width
 - [Compact witness hashing](../native/witness.py) matched 16,400 digests for products of 0–1,024 bits at offsets 0–15. Paired inputs vary unrelated prefix and suffix bits. This exercises the concrete C loads left abstract in [the proof](proofs.md).
 - [Direct jet tests](../native/compare.py) matched all 471 Elements codes, commitment roots, prices and input/output widths. Across 368 Core and 103 Elements-specific jets the harness matched 15,754 successes and 114 rejections. Every jet has a successful case. For 28 jets it checks both success and rejection. The [34 formally compared jets](../lean/Jets.lean) form a subset.
 - [Coverage flags](../admission/reference.c) matched for all 256 byte values on UNIT and CASE after translating flag positions. C exempted HIDDEN for every value.
-- [Signed spends](../spend/README.md) matched four successes and seven rejections including changed signatures and fees. Six additional wrong-representation controls demonstrate the effect of retaining the annex marker in the raw C input.
+- [Signed spends](../spend/README.md) matched nine successes and thirteen rejections, including changed signatures and fees, confidential commitments, issuance, reissuance and a height lock. Six additional wrong-representation controls demonstrate the effect of retaining the annex marker in the raw C input.
 
 ## What would make the checks fail?
 

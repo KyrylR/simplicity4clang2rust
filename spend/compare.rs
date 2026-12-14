@@ -3,13 +3,13 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 use simplicity::bit_machine::ExecutionError;
-use simplicity::elements::confidential::{Asset, Value};
+use simplicity::elements::confidential::{Asset, AssetBlindingFactor, Value, ValueBlindingFactor};
 use simplicity::elements::encode::serialize;
-use simplicity::elements::secp256k1_zkp::{Keypair, Message, Secp256k1};
+use simplicity::elements::secp256k1_zkp::{Keypair, Message, Secp256k1, XOnlyPublicKey};
 use simplicity::elements::taproot::{ControlBlock, TaprootBuilder};
 use simplicity::elements::{
-    AssetId, BlockHash, LockTime, OutPoint, Script, Sequence, Transaction, TxIn, TxOut, Txid,
-    Witness,
+    AssetBlindingNonce, AssetEntropy, AssetId, BlockHash, LockTime, OutPoint, Script, Sequence,
+    Transaction, TxIn, TxOut, Txid, Witness,
 };
 use simplicity::hashes::sha256::Hash;
 use simplicity::jet::Elements;
@@ -72,34 +72,106 @@ fn check(name: &str, env: Env, spent: &TxOut, expected: &str, marked: Option<(Ha
     }
 }
 
-fn main() {
-    let secp = Secp256k1::new();
-    // Public test scalars only. The internal key also serves as a wrong signer.
-    let key = Keypair::from_seckey_slice(&secp, &[1; 32]).unwrap();
-    let internal = Keypair::from_seckey_slice(&secp, &[2; 32]).unwrap();
-    let pk = key.x_only_public_key().0;
-    let policy = Policy::Key(pk).commit();
-    let script = Script::from(policy.cmr().to_byte_array().to_vec());
-    let tree = TaprootBuilder::new()
-        .add_leaf_with_ver(0, script.clone(), leaf_version())
-        .unwrap()
-        .finalize(&secp, internal.x_only_public_key().0)
-        .unwrap();
-    let control = tree
-        .control_block(&(script.clone(), leaf_version()))
-        .unwrap();
-    assert!(control.verify_taproot_commitment(&secp, &tree.output_key(), &script));
+#[derive(Clone, Copy)]
+enum Change {
+    None,
+    Confidential,
+    Issue,
+    Reissue,
+    Lock(u32),
+    Final,
+}
 
-    // Nonuniform bytes make accidental hash reversals visible.
-    let bytes = |start: u8| std::array::from_fn(|i| start + i as u8);
-    let asset = AssetId::from_byte_array(bytes(0x20));
-    let spent = TxOut {
-        asset: Asset::Explicit(asset),
-        value: Value::Explicit(100_000),
-        script_pubkey: Script::new_v1_p2tr_tweaked(tree.output_key()),
-        ..Default::default()
-    };
-    let build = |fee, annex: &[u8], sig: [u8; 64], annex_arg| {
+impl Change {
+    fn apply(self, tx: &mut Transaction) {
+        let input = &mut tx.input[0];
+        match self {
+            Self::None => {}
+            Self::Lock(n) => tx.lock_time = LockTime::from_consensus(n),
+            Self::Final => input.sequence = Sequence::MAX,
+            Self::Issue | Self::Reissue => {
+                let issuance = &mut input.asset_issuance;
+                issuance.asset_entropy = AssetEntropy::from_byte_array([0x55; 32]);
+                issuance.amount = Value::Explicit(47);
+                if matches!(self, Self::Issue) {
+                    issuance.inflation_keys = Value::Explicit(1);
+                } else {
+                    issuance.asset_blinding_nonce = AssetBlindingNonce::from_byte_array([3; 32]);
+                }
+            }
+            Self::Confidential => {
+                let secp = Secp256k1::new();
+                let payment = &mut tx.output[0];
+                let asset = payment.asset.explicit().unwrap();
+                let value = payment.value.explicit().unwrap();
+                let abf = AssetBlindingFactor::from_slice(&[4; 32]).unwrap();
+                let vbf = ValueBlindingFactor::from_slice(&[5; 32]).unwrap();
+                payment.asset = Asset::new_confidential(&secp, asset, abf);
+                payment.value = Value::new_confidential_from_assetid(&secp, value, asset, vbf, abf);
+            }
+        }
+    }
+}
+
+// Nonuniform bytes make accidental hash reversals visible.
+fn bytes(start: u8) -> [u8; 32] {
+    std::array::from_fn(|i| start + i as u8)
+}
+
+fn sign(hash: Hash, key: &Keypair) -> [u8; 64] {
+    Secp256k1::signing_only()
+        .sign_schnorr_no_aux_rand(&Message::from_digest(hash.to_byte_array()), key)
+        .serialize()
+}
+
+struct Fixture {
+    program: Vec<u8>,
+    script: Script,
+    control: ControlBlock,
+    spent: TxOut,
+    recipient: Script,
+}
+
+impl Fixture {
+    fn new(policy: Policy<XOnlyPublicKey>, internal: XOnlyPublicKey, pk: XOnlyPublicKey) -> Self {
+        let secp = Secp256k1::new();
+        let policy = policy.commit();
+        let script = Script::from(policy.cmr().to_byte_array().to_vec());
+        let tree = TaprootBuilder::new()
+            .add_leaf_with_ver(0, script.clone(), leaf_version())
+            .unwrap()
+            .finalize(&secp, internal)
+            .unwrap();
+        let control = tree
+            .control_block(&(script.clone(), leaf_version()))
+            .unwrap();
+        assert!(control.verify_taproot_commitment(&secp, &tree.output_key(), &script));
+
+        let asset = AssetId::from_byte_array(bytes(0x20));
+        let spent = TxOut {
+            asset: Asset::Explicit(asset),
+            value: Value::Explicit(100_000),
+            script_pubkey: Script::new_v1_p2tr_tweaked(tree.output_key()),
+            ..Default::default()
+        };
+
+        Self {
+            program: policy.to_vec_without_witness(),
+            script,
+            control,
+            spent,
+            recipient: Script::new_v1_p2tr(&secp, pk, None),
+        }
+    }
+
+    fn build(
+        &self,
+        fee: u64,
+        annex: &[u8],
+        sig: [u8; 64],
+        annex_arg: Option<Vec<u8>>,
+        change: Change,
+    ) -> Env {
         let mut input = TxIn {
             previous_output: OutPoint {
                 txid: Txid::from_byte_array(bytes(0x40)),
@@ -110,9 +182,9 @@ fn main() {
         };
         let mut stack = Witness::from(vec![
             sig.to_vec(),
-            policy.to_vec_without_witness(),
-            script.as_bytes().to_vec(),
-            control.serialize(),
+            self.program.clone(),
+            self.script.as_bytes().to_vec(),
+            self.control.serialize(),
         ]);
         if !annex.is_empty() {
             stack.push(annex);
@@ -122,34 +194,70 @@ fn main() {
         input.witness.script_witness = stack;
         let payment = TxOut {
             value: Value::Explicit(100_000 - fee),
-            script_pubkey: Script::new_v1_p2tr(&secp, pk, None),
-            ..spent.clone()
+            script_pubkey: self.recipient.clone(),
+            ..self.spent.clone()
         };
-        let tx = Transaction {
+        let mut tx = Transaction {
             version: 2,
             lock_time: LockTime::from_consensus(100),
             input: vec![input],
-            output: vec![payment, TxOut::new_fee(fee, asset)],
+            output: vec![
+                payment,
+                TxOut::new_fee(fee, self.spent.asset.explicit().unwrap()),
+            ],
         };
+        change.apply(&mut tx);
         ElementsEnv::new(
             tx,
-            vec![spent.clone().into()],
+            vec![self.spent.clone().into()],
             0,
             cmr,
             cb,
             annex_arg,
             BlockHash::from_byte_array(bytes(0x60)),
         )
-    };
-    let env = |fee, annex: &[u8], sig| build(fee, annex, sig, None);
-    let hash = |fee, annex: &[u8]| digest(&env(fee, annex, [0; 64]));
-    let sign = |h: Hash, k| {
-        secp.sign_schnorr_no_aux_rand(&Message::from_digest(h.to_byte_array()), k)
-            .serialize()
-    };
+    }
 
+    fn variant(&self, change: Change, sig: [u8; 64]) -> Env {
+        self.build(500, &[], sig, None, change)
+    }
+
+    fn signed(&self, change: Change, key: &Keypair) -> Env {
+        let hash = digest(&self.variant(change, [0; 64]));
+        self.variant(change, sign(hash, key))
+    }
+}
+
+fn main() {
+    let secp = Secp256k1::new();
+    // Public test scalars only. The internal key also serves as a wrong signer.
+    let key = Keypair::from_seckey_slice(&secp, &[1; 32]).unwrap();
+    let internal = Keypair::from_seckey_slice(&secp, &[2; 32]).unwrap();
+    let pk = key.x_only_public_key().0;
+    let tap_key = internal.x_only_public_key().0;
+    let payment = Fixture::new(Policy::Key(pk), tap_key, pk);
+    let env = |fee, annex: &[u8], sig| payment.build(fee, annex, sig, None, Change::None);
+    let hash = |fee, annex: &[u8]| digest(&env(fee, annex, [0; 64]));
     let base = hash(500, &[]);
     let valid = sign(base, &key);
+
+    for (name, change) in [
+        ("confidential", Change::Confidential),
+        ("issuance", Change::Issue),
+        ("reissuance", Change::Reissue),
+    ] {
+        let stale = payment.variant(change, valid);
+        assert_ne!(digest(&stale), base);
+        check(&format!("{name}-stale"), stale, &payment.spent, "jet", None);
+        check(
+            name,
+            payment.signed(change, &key),
+            &payment.spent,
+            "ok",
+            None,
+        );
+    }
+
     let mut flipped = valid;
     flipped[63] ^= 1;
     let changed = hash(501, &[]);
@@ -161,13 +269,13 @@ fn main() {
         ("fee-changed", 501, valid, "jet"),
         ("fee-resigned", 501, sign(changed, &key), "ok"),
     ] {
-        check(name, env(fee, &[], sig), &spent, expected, None);
+        check(name, env(fee, &[], sig), &payment.spent, expected, None);
     }
 
     // The constructor argument alone is observable through annex(), but the
     // pinned Rust adapter takes the signing payload from the witness stack.
     let arg = vec![0x50, 0x11, 0x22];
-    let arg_only = build(500, &[], valid, Some(arg.clone()));
+    let arg_only = payment.build(500, &[], valid, Some(arg.clone()), Change::None);
     assert_eq!(arg_only.annex(), Some(&arg));
     assert_eq!(digest(&arg_only), base);
 
@@ -185,10 +293,32 @@ fn main() {
             check(
                 name,
                 env(500, annex, sig),
-                &spent,
+                &payment.spent,
                 matched,
                 Some((full, marked)),
             );
         }
+    }
+
+    let policy = Policy::And {
+        left: Policy::After(100).into(),
+        right: Policy::Key(pk).into(),
+    };
+    let locked = Fixture::new(policy, tap_key, pk);
+    // Sign each transaction independently, including the failing boundary cases.
+    for (name, change, expected) in [
+        ("before", Change::Lock(99), "jet"),
+        ("at-height", Change::Lock(100), "ok"),
+        ("after", Change::Lock(101), "ok"),
+        ("time-lock", Change::Lock(500_000_000), "jet"),
+        ("final-sequence", Change::Final, "jet"),
+    ] {
+        check(
+            name,
+            locked.signed(change, &key),
+            &locked.spent,
+            expected,
+            None,
+        );
     }
 }

@@ -1,5 +1,5 @@
 /* One synthetic Elements transaction per invocation. Only accept the fixture's
- * shape, explicit outputs, and single-byte CompactSizes. */
+ * shape, explicit or committed values, and single-byte CompactSizes. */
 #include <simplicity/elements/exec.h>
 #include <stdlib.h>
 #include "elements/txEnv.h"
@@ -31,11 +31,20 @@ static rawElementsBuffer item(void) {
     return (rawElementsBuffer){ .buf = take(n), .len = n };
 }
 
+static const unsigned char *amount(void) {
+    const unsigned char *prefix = take(1);
+    if (*prefix == 0) return NULL;
+    require(*prefix == 1 || *prefix == 8 || *prefix == 9);
+    take(*prefix == 1 ? 8 : 32);
+    return prefix;
+}
+
 static rawElementsOutput output(void) {
     rawElementsOutput out = {0};
     out.asset = take(33);
-    out.value = take(9);
-    require(out.asset[0] == 1 && out.value[0] == 1 && *take(1) == 0);
+    require(out.asset[0] == 1 || out.asset[0] == 10 || out.asset[0] == 11);
+    out.value = amount();
+    require(out.value && *take(1) == 0);
     out.scriptPubKey = item();
     return out;
 }
@@ -84,10 +93,17 @@ int main(void) {
     tx.version = le32();
     require(*take(1) == 1 && *take(1) == 1); /* witness flag and input count */
     in.prevTxid = take(32);
-    in.prevIx = le32();
-    require(in.prevIx < (1u << 30)); /* no pegin or issuance */
+    uint32_t index = le32();
+    require(!(index & (1u << 30))); /* no pegin */
+    in.prevIx = index & 0x3fffffff;
     in.scriptSig = item();
     in.sequence = le32();
+    if (index & (1u << 31)) {
+        in.issuance.blindingNonce = take(32);
+        in.issuance.assetEntropy = take(32);
+        in.issuance.amount = amount();
+        in.issuance.inflationKeys = amount();
+    }
     require(*take(1) == 2);
     out[0] = output();
     out[1] = output();
