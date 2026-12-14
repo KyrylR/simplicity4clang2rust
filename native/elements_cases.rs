@@ -46,7 +46,13 @@ pub struct InputSpec {
 }
 
 impl InputSpec {
-    fn plain(prev_txid: Hash, vout: u32, sequence: u32, asset: Confidential, amount: Amount) -> Self {
+    fn plain(
+        prev_txid: Hash,
+        vout: u32,
+        sequence: u32,
+        asset: Confidential,
+        amount: Amount,
+    ) -> Self {
         Self {
             prev_txid,
             vout,
@@ -85,7 +91,11 @@ impl OutputSpec {
     }
 
     fn fee(asset: Hash, amount: u64) -> Self {
-        Self::plain(Confidential::Explicit(asset), Amount::Explicit(amount), Vec::new())
+        Self::plain(
+            Confidential::Explicit(asset),
+            Amount::Explicit(amount),
+            Vec::new(),
+        )
     }
 }
 
@@ -248,7 +258,13 @@ impl PreparedEnv {
                     amount_range_proof: &inp.issuance.amount_range_proof,
                     inflation_keys_range_proof: &inp.issuance.inflation_keys_range_proof,
                 };
-                prepare_input(base, opt_hash(inp.pegin), inp.txo_asset, inp.txo_amount, &raw)
+                prepare_input(
+                    base,
+                    opt_hash(inp.pegin),
+                    inp.txo_asset,
+                    inp.txo_amount,
+                    &raw,
+                )
             })
             .collect();
 
@@ -375,14 +391,22 @@ fn build_rich_env(a: Hash, b: Hash, c: Hash, d: Hash) -> EnvSpec {
                 blinding_nonce: [0x01; 32],
                 ..IssuanceSpec::none()
             },
-            ..InputSpec::plain([0x01; 32], 7, 0x0001_0009, Confidential::Explicit(a), Amount::Explicit(123_456))
+            ..InputSpec::plain(
+                [0x01; 32],
+                7,
+                0x0001_0009,
+                Confidential::Explicit(a),
+                Amount::Explicit(123_456),
+            )
         },
         InputSpec {
             annex: Some(vec![0x50]),
             txo_script: vec![0x00, 0x14, 0x01, 0x02],
             issuance: IssuanceSpec {
                 blinding_nonce: [0; 32],
-                asset_entropy: unhex32("7cc58caf0abbe8f8303024e0cec06242d8ecf87aea820e67e112e82c870ff411"),
+                asset_entropy: unhex32(
+                    "7cc58caf0abbe8f8303024e0cec06242d8ecf87aea820e67e112e82c870ff411",
+                ),
                 amount: Amount::Explicit(1_000),
                 inflation_keys: Amount::Blinded(true, [0x46; 32]),
                 amount_range_proof: vec![0xde, 0xad],
@@ -407,7 +431,13 @@ fn build_rich_env(a: Hash, b: Hash, c: Hash, d: Hash) -> EnvSpec {
                 amount_range_proof: vec![0x04, 0x05],
                 inflation_keys_range_proof: vec![0x06],
             },
-            ..InputSpec::plain([0x02; 32], u32::MAX, 0x8040_ffff, Confidential::Blinded(false, [0x47; 32]), Amount::Explicit(0))
+            ..InputSpec::plain(
+                [0x02; 32],
+                u32::MAX,
+                0x8040_ffff,
+                Confidential::Blinded(false, [0x47; 32]),
+                Amount::Explicit(0),
+            )
         },
         InputSpec {
             issuance: IssuanceSpec {
@@ -428,7 +458,13 @@ fn build_rich_env(a: Hash, b: Hash, c: Hash, d: Hash) -> EnvSpec {
                 amount_range_proof: vec![0xaa],
                 inflation_keys_range_proof: vec![0xbb, 0xcc],
             },
-            ..InputSpec::plain([0x04; 32], 1, 0x8000_ffff, Confidential::Explicit(c), Amount::Explicit(5))
+            ..InputSpec::plain(
+                [0x04; 32],
+                1,
+                0x8000_ffff,
+                Confidential::Explicit(c),
+                Amount::Explicit(5),
+            )
         },
         InputSpec {
             issuance: IssuanceSpec {
@@ -439,7 +475,13 @@ fn build_rich_env(a: Hash, b: Hash, c: Hash, d: Hash) -> EnvSpec {
                 amount_range_proof: vec![0x01, 0x02],
                 inflation_keys_range_proof: vec![0x03, 0x04, 0x05],
             },
-            ..InputSpec::plain([0x05; 32], 2, 0x0000_0002, Confidential::Explicit(d), Amount::Explicit(9))
+            ..InputSpec::plain(
+                [0x05; 32],
+                2,
+                0x0000_0002,
+                Confidential::Explicit(d),
+                Amount::Explicit(9),
+            )
         },
     ];
 
@@ -448,24 +490,40 @@ fn build_rich_env(a: Hash, b: Hash, c: Hash, d: Hash) -> EnvSpec {
             nonce: Confidential::Explicit([0x61; 32]),
             surjection_proof: vec![0x11],
             range_proof: vec![0x22],
-            ..OutputSpec::plain(Confidential::Explicit(a), Amount::Explicit(50), full_null_data_script())
+            ..OutputSpec::plain(
+                Confidential::Explicit(a),
+                Amount::Explicit(50),
+                full_null_data_script(),
+            )
         },
         OutputSpec {
             nonce: Confidential::Blinded(false, [0x64; 32]),
             surjection_proof: vec![0x31, 0x32],
             range_proof: vec![0x41, 0x42, 0x43],
-            ..OutputSpec::plain(Confidential::Blinded(false, [0x62; 32]), Amount::Blinded(true, [0x63; 32]), vec![0x6a])
+            ..OutputSpec::plain(
+                Confidential::Blinded(false, [0x62; 32]),
+                Amount::Blinded(true, [0x63; 32]),
+                vec![0x6a],
+            )
         },
         OutputSpec {
             nonce: Confidential::Blinded(true, [0x66; 32]),
             surjection_proof: vec![0x51],
             range_proof: vec![0x52],
-            ..OutputSpec::plain(Confidential::Blinded(true, [0x65; 32]), Amount::Explicit(999), vec![0x6a, 0x00, 0x61])
+            ..OutputSpec::plain(
+                Confidential::Blinded(true, [0x65; 32]),
+                Amount::Explicit(999),
+                vec![0x6a, 0x00, 0x61],
+            )
         },
         OutputSpec {
             surjection_proof: vec![0x53],
             range_proof: vec![0x54],
-            ..OutputSpec::plain(Confidential::Explicit(b), Amount::Blinded(false, [0x67; 32]), vec![0x6a, 0x4c])
+            ..OutputSpec::plain(
+                Confidential::Explicit(b),
+                Amount::Blinded(false, [0x67; 32]),
+                vec![0x6a, 0x4c],
+            )
         },
         OutputSpec::fee(a, 7),
         OutputSpec::fee(b, u64::MAX),
@@ -478,11 +536,25 @@ fn build_rich_env(a: Hash, b: Hash, c: Hash, d: Hash) -> EnvSpec {
         OutputSpec::plain(
             Confidential::Explicit(c),
             Amount::Explicit(1),
-            vec![0x6a, 0x4c, 0x00, 0x4d, 0x00, 0x00, 0x4e, 0x00, 0x00, 0x00, 0x00],
+            vec![
+                0x6a, 0x4c, 0x00, 0x4d, 0x00, 0x00, 0x4e, 0x00, 0x00, 0x00, 0x00,
+            ],
         ),
-        OutputSpec::plain(Confidential::Explicit(c), Amount::Explicit(1), vec![0x6a, 0x4d, 0x01]),
-        OutputSpec::plain(Confidential::Explicit(c), Amount::Explicit(1), vec![0x6a, 0x4e, 0x01, 0x00, 0x00]),
-        OutputSpec::plain(Confidential::Explicit(c), Amount::Explicit(1), vec![0x6a, 0x02, 0xaa]),
+        OutputSpec::plain(
+            Confidential::Explicit(c),
+            Amount::Explicit(1),
+            vec![0x6a, 0x4d, 0x01],
+        ),
+        OutputSpec::plain(
+            Confidential::Explicit(c),
+            Amount::Explicit(1),
+            vec![0x6a, 0x4e, 0x01, 0x00, 0x00],
+        ),
+        OutputSpec::plain(
+            Confidential::Explicit(c),
+            Amount::Explicit(1),
+            vec![0x6a, 0x02, 0xaa],
+        ),
     ];
 
     EnvSpec {
@@ -549,9 +621,19 @@ pub fn build_envs() -> Vec<PreparedEnv> {
         control_block: control_block(0xc0, unhex32(G2X), &[[0xb1; 32]]),
         inputs: vec![InputSpec {
             txo_script: vec![0x51],
-            ..InputSpec::plain([0x24; 32], 1, u32::MAX, Confidential::Explicit(a), Amount::Explicit(1))
+            ..InputSpec::plain(
+                [0x24; 32],
+                1,
+                u32::MAX,
+                Confidential::Explicit(a),
+                Amount::Explicit(1),
+            )
         }],
-        outputs: vec![OutputSpec::plain(Confidential::Explicit(a), Amount::Explicit(1), vec![0x51])],
+        outputs: vec![OutputSpec::plain(
+            Confidential::Explicit(a),
+            Amount::Explicit(1),
+            vec![0x51],
+        )],
     };
 
     // Cover active timestamp lock, maximum relative locks, zero outputs, and path depth 128.
@@ -571,8 +653,20 @@ pub fn build_envs() -> Vec<PreparedEnv> {
         script_cmr: [0x33; 32],
         control_block: control_block(0xbe, unhex32(G3X), &path128),
         inputs: vec![
-            InputSpec::plain([0x34; 32], 0, u32::MAX, Confidential::Explicit(a), Amount::Explicit(10)),
-            InputSpec::plain([0x35; 32], 1, 0x0040_ffff, Confidential::Explicit(b), Amount::Explicit(20)),
+            InputSpec::plain(
+                [0x34; 32],
+                0,
+                u32::MAX,
+                Confidential::Explicit(a),
+                Amount::Explicit(10),
+            ),
+            InputSpec::plain(
+                [0x35; 32],
+                1,
+                0x0040_ffff,
+                Confidential::Explicit(b),
+                Amount::Explicit(20),
+            ),
             InputSpec {
                 pegin: Some([0x37; 32]),
                 annex: Some(vec![0x50, 0xff]),
@@ -607,9 +701,19 @@ pub fn build_envs() -> Vec<PreparedEnv> {
         control_block: control_block(0xbe, tx1_internal, &[]),
         inputs: vec![
             InputSpec::plain([0; 32], 0, 0x0000_0005, Confidential::None, Amount::None),
-            InputSpec::plain([0x41; 32], 1, 0x0040_0007, Confidential::Explicit(a), Amount::Explicit(1)),
+            InputSpec::plain(
+                [0x41; 32],
+                1,
+                0x0040_0007,
+                Confidential::Explicit(a),
+                Amount::Explicit(1),
+            ),
         ],
-        outputs: vec![OutputSpec::plain(Confidential::None, Amount::None, Vec::new())],
+        outputs: vec![OutputSpec::plain(
+            Confidential::None,
+            Amount::None,
+            Vec::new(),
+        )],
     };
 
     vec![
@@ -668,7 +772,12 @@ fn outpoint_hash_vectors(rng: &mut Rng) -> Vec<(usize, Vec<u8>)> {
     let dirty = [0xa5; 32];
 
     let mut out = Vec::new();
-    let mut emit = |ctx_len: usize, blocks: u64, pad: u8, has_pegin: bool, pegin_bytes: [u8; 32], vout: u32| {
+    let mut emit = |ctx_len: usize,
+                    blocks: u64,
+                    pad: u8,
+                    has_pegin: bool,
+                    pegin_bytes: [u8; 32],
+                    vout: u32| {
         let mut b = BitBuf::new();
         push_ctx8(&mut b, &buf[..ctx_len], blocks, iv, pad);
         b.push_bit(has_pegin);
@@ -699,27 +808,98 @@ fn asset_amount_hash_vectors(rng: &mut Rng) -> Vec<(usize, Vec<u8>)> {
     let v = rng.next_bytes::<32>();
 
     let mut out = Vec::new();
-    let mut emit = |ctx_len: usize, blocks: u64, pad: u8, asset: Confidential, amt: Amount, dirty: bool| {
-        let mut b = BitBuf::new();
-        push_ctx8(&mut b, &buf[..ctx_len], blocks, iv, pad);
-        push_conf_bits(&mut b, asset, dirty);
-        push_amt_bits(&mut b, amt, dirty);
-        out.push((0, b.into_bytes(1346)));
-    };
+    let mut emit =
+        |ctx_len: usize, blocks: u64, pad: u8, asset: Confidential, amt: Amount, dirty: bool| {
+            let mut b = BitBuf::new();
+            push_ctx8(&mut b, &buf[..ctx_len], blocks, iv, pad);
+            push_conf_bits(&mut b, asset, dirty);
+            push_amt_bits(&mut b, amt, dirty);
+            out.push((0, b.into_bytes(1346)));
+        };
 
     // Cover all prefix combinations, dirty explicit padding, and exact 2^61 - 1 limits.
-    emit(0, 0, 0xa5, Confidential::Explicit(a), Amount::Explicit(0x0102_0304_0506_0708), true);
-    emit(15, 2, 0x00, Confidential::Blinded(false, a), Amount::Blinded(true, v), false);
-    emit(40, 3, 0xff, Confidential::Blinded(true, a), Amount::Blinded(false, v), false);
-    emit(63, 0, 0x00, Confidential::Explicit(a), Amount::Blinded(false, v), true);
-    emit(0, 0, 0x00, Confidential::Blinded(true, a), Amount::Explicit(u64::MAX), true);
-    emit(21, max_blocks, 0x00, Confidential::Explicit(a), Amount::Explicit(1), false);
-    emit(61, max_blocks - 1, 0x00, Confidential::Blinded(false, a), Amount::Blinded(true, v), false);
+    emit(
+        0,
+        0,
+        0xa5,
+        Confidential::Explicit(a),
+        Amount::Explicit(0x0102_0304_0506_0708),
+        true,
+    );
+    emit(
+        15,
+        2,
+        0x00,
+        Confidential::Blinded(false, a),
+        Amount::Blinded(true, v),
+        false,
+    );
+    emit(
+        40,
+        3,
+        0xff,
+        Confidential::Blinded(true, a),
+        Amount::Blinded(false, v),
+        false,
+    );
+    emit(
+        63,
+        0,
+        0x00,
+        Confidential::Explicit(a),
+        Amount::Blinded(false, v),
+        true,
+    );
+    emit(
+        0,
+        0,
+        0x00,
+        Confidential::Blinded(true, a),
+        Amount::Explicit(u64::MAX),
+        true,
+    );
+    emit(
+        21,
+        max_blocks,
+        0x00,
+        Confidential::Explicit(a),
+        Amount::Explicit(1),
+        false,
+    );
+    emit(
+        61,
+        max_blocks - 1,
+        0x00,
+        Confidential::Blinded(false, a),
+        Amount::Blinded(true, v),
+        false,
+    );
 
     // Cover read overflow and exact 2^61 overflow for 42-byte and 66-byte appends.
-    emit(0, 1_u64 << 55, 0x00, Confidential::Explicit(a), Amount::Explicit(0), false);
-    emit(22, max_blocks, 0x00, Confidential::Explicit(a), Amount::Explicit(1), false);
-    emit(62, max_blocks - 1, 0x00, Confidential::Blinded(false, a), Amount::Blinded(true, v), false);
+    emit(
+        0,
+        1_u64 << 55,
+        0x00,
+        Confidential::Explicit(a),
+        Amount::Explicit(0),
+        false,
+    );
+    emit(
+        22,
+        max_blocks,
+        0x00,
+        Confidential::Explicit(a),
+        Amount::Explicit(1),
+        false,
+    );
+    emit(
+        62,
+        max_blocks - 1,
+        0x00,
+        Confidential::Blinded(false, a),
+        Amount::Blinded(true, v),
+        false,
+    );
     out
 }
 
@@ -789,7 +969,10 @@ fn annex_hash_vectors(rng: &mut Rng) -> Vec<(usize, Vec<u8>)> {
     out
 }
 
-fn indexed_u32_vectors(envs: &[PreparedEnv], count: impl Fn(&PreparedEnv) -> usize) -> Vec<(usize, Vec<u8>)> {
+fn indexed_u32_vectors(
+    envs: &[PreparedEnv],
+    count: impl Fn(&PreparedEnv) -> usize,
+) -> Vec<(usize, Vec<u8>)> {
     let mut out = Vec::new();
     for (e, env) in envs.iter().enumerate() {
         let n = count(env) as u32;
@@ -824,10 +1007,20 @@ pub fn elements_vectors(id: u32, envs: &[PreparedEnv], rng: &mut Rng) -> Vec<(us
             a_msb[0] = 0x11;
             let (z, m) = ([0_u8; 32], [0xff_u8; 32]);
             let (r1, r2) = (rng.next_bytes::<32>(), rng.next_bytes::<32>());
-            [(a, a), (a, a_hi), (a_hi, a), (a, a_msb), (a_msb, a), (z, m), (m, z), (r1, r2), (r2, r1)]
-                .into_iter()
-                .map(|(x, y)| (0, [x, y].concat()))
-                .collect()
+            [
+                (a, a),
+                (a, a_hi),
+                (a_hi, a),
+                (a, a_msb),
+                (a_msb, a),
+                (z, m),
+                (m, z),
+                (r1, r2),
+                (r2, r1),
+            ]
+            .into_iter()
+            .map(|(x, y)| (0, [x, y].concat()))
+            .collect()
         }
         JET_BUILD_TAPTWEAK => {
             let (gx, g2x, g3x, p) = (unhex32(GX), unhex32(G2X), unhex32(G3X), unhex32(FIELD_P));
@@ -856,7 +1049,8 @@ pub fn elements_vectors(id: u32, envs: &[PreparedEnv], rng: &mut Rng) -> Vec<(us
         }
         JET_CALCULATE_ISSUANCE_ENTROPY => {
             let txid = unhex32("9f0b33d960801a245a8ecdc0323a218d819334c4ba5c9170d5f6467c774ce216");
-            let contract = unhex32("7cc58caf0abbe8f8303024e0cec06242d8ecf87aea820e67e112e82c870ff411");
+            let contract =
+                unhex32("7cc58caf0abbe8f8303024e0cec06242d8ecf87aea820e67e112e82c870ff411");
             [
                 (txid, 0xca34_7ee4_u32, contract),
                 ([0; 32], 0, [0; 32]),
@@ -874,7 +1068,8 @@ pub fn elements_vectors(id: u32, envs: &[PreparedEnv], rng: &mut Rng) -> Vec<(us
             .collect()
         }
         JET_CALCULATE_ASSET | JET_CALCULATE_EXPLICIT_TOKEN | JET_CALCULATE_CONFIDENTIAL_TOKEN => {
-            let entropy = unhex32("3ef86c056d99e1040240b18713f1d03170a3d638aba4c37b8940f7ad0c8850e0");
+            let entropy =
+                unhex32("3ef86c056d99e1040240b18713f1d03170a3d638aba4c37b8940f7ad0c8850e0");
             vec![
                 (0, [0_u8; 32].to_vec()),
                 (0, [0xff_u8; 32].to_vec()),

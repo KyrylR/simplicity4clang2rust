@@ -7,9 +7,7 @@ use simplicity_core::sha256;
 use crate::{BitBuf, Rng, push_ctx8, secp_cases};
 
 pub fn is_legacy_scalar(name: &str) -> bool {
-    let family = name
-        .rsplit_once('_')
-        .map_or(name, |(prefix, _)| prefix);
+    let family = name.rsplit_once('_').map_or(name, |(prefix, _)| prefix);
     matches!(
         family,
         "eq" | "lt" | "le" | "min" | "max" | "add" | "subtract" | "div_mod" | "verify"
@@ -135,7 +133,16 @@ fn word_vectors(name: &str, in_bits: u32, rng: &mut Rng) -> Option<Vec<Vec<u8>>>
             Some(out)
         }
         "and" | "or" | "xor" | "multiply" | "divide" | "modulo" | "divides" => {
-            let vals = [0, 1, 2, 7 & mask, msb, mask - 1, mask, rng.next_u64() & mask];
+            let vals = [
+                0,
+                1,
+                2,
+                7 & mask,
+                msb,
+                mask - 1,
+                mask,
+                rng.next_u64() & mask,
+            ];
             let mut out = Vec::new();
             for x in vals {
                 for y in vals {
@@ -434,7 +441,13 @@ fn sha_256_block_vectors(rng: &mut Rng) -> Vec<Vec<u8>> {
     let h1 = sha256::state_to_bytes(sha256::compress(sha256::IV, &abc));
     out.push([h1.as_slice(), rng.next_bytes::<64>().as_slice()].concat());
     for _ in 0..3 {
-        out.push([rng.next_bytes::<32>().as_slice(), rng.next_bytes::<64>().as_slice()].concat());
+        out.push(
+            [
+                rng.next_bytes::<32>().as_slice(),
+                rng.next_bytes::<64>().as_slice(),
+            ]
+            .concat(),
+        );
     }
     out
 }
@@ -506,12 +519,13 @@ fn ctx8_add_buffer_511_vectors(rng: &mut Rng) -> Vec<Vec<u8>> {
     let h_rand = rng.next_bytes::<32>();
 
     let mut out = Vec::new();
-    let mut emit = |ctx_buf: &[u8], blocks: u64, h: [u8; 32], ctx_pad: u8, add: &[u8], buf_pad: u8| {
-        let mut b = BitBuf::new();
-        push_ctx8(&mut b, ctx_buf, blocks, h, ctx_pad);
-        push_buffer511(&mut b, add, buf_pad);
-        out.push(b.into_bytes(4927));
-    };
+    let mut emit =
+        |ctx_buf: &[u8], blocks: u64, h: [u8; 32], ctx_pad: u8, add: &[u8], buf_pad: u8| {
+            let mut b = BitBuf::new();
+            push_ctx8(&mut b, ctx_buf, blocks, h, ctx_pad);
+            push_buffer511(&mut b, add, buf_pad);
+            out.push(b.into_bytes(4927));
+        };
 
     // Cover empty dirty buffers, multi-chunk merges, and the exact 2^61 - 1 boundary.
     emit(&[], 0, iv, 0xa5, &[], 0x5a);

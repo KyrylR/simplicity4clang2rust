@@ -157,8 +157,8 @@ fn arith_vectors(id: u32, rng: &mut Rng) -> Option<Vec<Vec<u8>>> {
     let p = unhex32(FIELD_P);
     let n = unhex32(GROUP_N);
     match id {
-        JET_FE_NORMALIZE | JET_FE_NEGATE | JET_FE_SQUARE | JET_FE_MULTIPLY_BETA
-        | JET_FE_INVERT | JET_FE_SQUARE_ROOT | JET_FE_IS_ZERO | JET_FE_IS_ODD => {
+        JET_FE_NORMALIZE | JET_FE_NEGATE | JET_FE_SQUARE | JET_FE_MULTIPLY_BETA | JET_FE_INVERT
+        | JET_FE_SQUARE_ROOT | JET_FE_IS_ZERO | JET_FE_IS_ODD => {
             Some(field_edges(rng).into_iter().map(|x| x.to_vec()).collect())
         }
         JET_FE_ADD | JET_FE_MULTIPLY => Some(
@@ -180,10 +180,12 @@ fn arith_vectors(id: u32, rng: &mut Rng) -> Option<Vec<Vec<u8>>> {
             .map(|(a, b)| [a, b].concat())
             .collect(),
         ),
-        JET_SCALAR_NORMALIZE | JET_SCALAR_NEGATE | JET_SCALAR_SQUARE
-        | JET_SCALAR_MULTIPLY_LAMBDA | JET_SCALAR_INVERT | JET_SCALAR_IS_ZERO => {
-            Some(scalar_edges(rng).into_iter().map(|x| x.to_vec()).collect())
-        }
+        JET_SCALAR_NORMALIZE
+        | JET_SCALAR_NEGATE
+        | JET_SCALAR_SQUARE
+        | JET_SCALAR_MULTIPLY_LAMBDA
+        | JET_SCALAR_INVERT
+        | JET_SCALAR_IS_ZERO => Some(scalar_edges(rng).into_iter().map(|x| x.to_vec()).collect()),
         JET_SCALAR_ADD | JET_SCALAR_MULTIPLY => Some(
             [
                 (small32(0), small32(0)),
@@ -262,10 +264,31 @@ fn curve_vectors(id: u32, rng: &mut Rng) -> Option<Vec<Vec<u8>>> {
             join(&[&g_rescaled, &max]),
         ]),
         JET_GEJ_NORMALIZE => Some(vec![
-            gj, g_rescaled, g_noncanon, inf, inf_on_curve, inf_bad, inf_p, twist,
+            gj,
+            g_rescaled,
+            g_noncanon,
+            inf,
+            inf_on_curve,
+            inf_bad,
+            inf_p,
+            twist,
         ]),
-        JET_GEJ_NEGATE => Some(vec![gj, g_rescaled, inf, inf_bad, twist, join(&[&gx, &p, &one])]),
-        JET_GE_NEGATE => Some(vec![g, neg_g, g2, twist_ge, join(&[&zero, &p]), join(&[&max, &max])]),
+        JET_GEJ_NEGATE => Some(vec![
+            gj,
+            g_rescaled,
+            inf,
+            inf_bad,
+            twist,
+            join(&[&gx, &p, &one]),
+        ]),
+        JET_GE_NEGATE => Some(vec![
+            g,
+            neg_g,
+            g2,
+            twist_ge,
+            join(&[&zero, &p]),
+            join(&[&max, &max]),
+        ]),
         JET_GEJ_DOUBLE => Some(vec![gj, g_rescaled, inf, inf_on_curve, inf_bad, twist, off]),
         JET_GEJ_ADD => Some(vec![
             join(&[&inf, &inf_bad]),
@@ -321,16 +344,34 @@ fn curve_vectors(id: u32, rng: &mut Rng) -> Option<Vec<Vec<u8>>> {
             gj,
             neg_gj,
             g_rescaled,
-            join(&[&unhex32(G_SCALE2_X), &be_sub(p, unhex32(G_SCALE2_Y)).unwrap(), &two]),
+            join(&[
+                &unhex32(G_SCALE2_X),
+                &be_sub(p, unhex32(G_SCALE2_Y)).unwrap(),
+                &two,
+            ]),
             inf,
             inf_bad,
             twist,
         ]),
         JET_GEJ_IS_ON_CURVE => Some(vec![
-            gj, g_rescaled, x1_gej_noncanon, inf, inf_on_curve, inf_bad, twist, off,
+            gj,
+            g_rescaled,
+            x1_gej_noncanon,
+            inf,
+            inf_on_curve,
+            inf_bad,
+            twist,
+            off,
         ]),
         JET_GE_IS_ON_CURVE => Some(vec![
-            g, neg_g, g2, g3, x1_ge_noncanon, twist_ge, off_ge, join(&[&zero, &zero]),
+            g,
+            neg_g,
+            g2,
+            g3,
+            x1_ge_noncanon,
+            twist_ge,
+            off_ge,
+            join(&[&zero, &zero]),
         ]),
         JET_DECOMPRESS => Some(
             [
@@ -426,7 +467,12 @@ fn curve_vectors(id: u32, rng: &mut Rng) -> Option<Vec<Vec<u8>>> {
             join(&[&one, &twist_ge, &zero, &twist_ge]),
         ]),
         JET_POINT_VERIFY_1 => {
-            let pv = |ka: [u8; 32], a_odd: bool, ax: [u8; 32], kg: [u8; 32], b_odd: bool, bx: [u8; 32]| {
+            let pv = |ka: [u8; 32],
+                      a_odd: bool,
+                      ax: [u8; 32],
+                      kg: [u8; 32],
+                      b_odd: bool,
+                      bx: [u8; 32]| {
                 let mut b = BitBuf::new();
                 b.push_bytes(&ka);
                 b.push_buf(&compressed_point(a_odd, ax));
@@ -503,10 +549,18 @@ fn curve_vectors(id: u32, rng: &mut Rng) -> Option<Vec<Vec<u8>>> {
             let mut bad_msg1 = msg1;
             bad_msg1[63] ^= 1;
 
-            let s0_valid = unhex32("2abd02f7dd82b0c9fa448d74233db010ca8aa46edce75a4e6e1f31be19854040");
-            let s0_odd_r = unhex32("1bdf8742f1f105e5e55bc2f477f30ecc932c535cc4afc3620ea8fca3e93486fc");
-            let s1 = be_add_mod_n(one, bip340_challenge(&gx, &gx, &simplicity_sig_msg_hash(&msg1)));
-            let s2 = be_add_mod_n(one, bip340_challenge(&gx, &gx, &simplicity_sig_msg_hash(&msg2)));
+            let s0_valid =
+                unhex32("2abd02f7dd82b0c9fa448d74233db010ca8aa46edce75a4e6e1f31be19854040");
+            let s0_odd_r =
+                unhex32("1bdf8742f1f105e5e55bc2f477f30ecc932c535cc4afc3620ea8fca3e93486fc");
+            let s1 = be_add_mod_n(
+                one,
+                bip340_challenge(&gx, &gx, &simplicity_sig_msg_hash(&msg1)),
+            );
+            let s2 = be_add_mod_n(
+                one,
+                bip340_challenge(&gx, &gx, &simplicity_sig_msg_hash(&msg2)),
+            );
 
             Some(vec![
                 join(&[&gx, &msg0, &gx, &s0_valid]),

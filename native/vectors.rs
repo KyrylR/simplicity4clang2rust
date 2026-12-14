@@ -251,7 +251,9 @@ fn run_rust(
         }
         Err(JetError::Failed) => {
             assert!(
-                cells[in_bytes..in_bytes + out_bytes].iter().all(|&b| b == 0),
+                cells[in_bytes..in_bytes + out_bytes]
+                    .iter()
+                    .all(|&b| b == 0),
                 "jet {id} mutated output on failure"
             );
             "reject".into()

@@ -6,6 +6,7 @@ source_dir=$1
 tmp=$2
 shift 2
 
+rustfmt --edition 2024 --check native/{digests,vectors,wire}.rs admission/spend.rs spend/compare.rs
 rustup toolchain install 1.88.0 --profile minimal --no-self-update
 cargo +1.88.0 build --locked --manifest-path "$RUST4SIMPLICITY_DIR/rust/Cargo.toml" \
     -p rust4simplicity -p simplicity-core --features rust4simplicity/test-utils --target-dir "$tmp/build"
