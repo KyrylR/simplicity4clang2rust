@@ -32,13 +32,15 @@ Use an Apple Silicon Mac with Git, the Xcode command line tools and Nix with fla
 ./check connector
 ```
 
-The following commands are the three independent [CI jobs](.github/workflows/ci.yml). Run `./check` to do all three locally.
+Run `./check` for all three checks or select one command below.
 
 | Command | Work performed |
 | --- | --- |
 | `./check connector` | Regenerate the C definitions, compare them byte for byte, build and replay every connector proof, run native comparisons and mutation tests. Uses the Rust extraction committed at the pin. |
 | `./check upstream` | Regenerate the Rust extraction with Hax, Charon and Aeneas. Build Track A and the standalone specification, check for drift, audit and replay proofs. |
 | `./check binary` | Run upstream Track B. Relink the selected AArch64 routines, compare the extracted program, check the binary proofs and replay them. Its scope is independent of the C proofs. |
+
+[CI](.github/workflows/ci.yml) runs the connector and binary checks independently. A cold Track A build and replay together can exceed a runner’s six-hour limit. The upstream job builds the modules, checks extraction drift and saves the compiled files with any extraction diagnostics. A second runner checks the archive checksum and runs the full upstream audit and kernel replay on those files. Only use replay archives from a trusted build. Locally, `./check upstream` runs both stages in the same checkout.
 
 For a shorter iteration use `./check lean` or `./check native`. To add a trusted local example, pass a path such as `./check native path/to/Example/Program.base64`. The [fixture requirements](fixtures/README.md) matter because the harness also tries to spend the program.
 

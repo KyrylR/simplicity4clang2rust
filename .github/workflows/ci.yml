@@ -50,9 +50,24 @@ jobs:
           JET_REPORT_PATH: ${{ runner.temp }}/jets.json
         run: |
           set -euo pipefail
-          ./check "${{ matrix.check }}" 2>&1 | tee "$RUNNER_TEMP/check.log"
+          if [[ "${{ matrix.check }}" == upstream ]]; then
+            ./check upstream build "$RUNNER_TEMP/track-a.tar" 2>&1 | tee "$RUNNER_TEMP/check.log"
+            (cd "$RUNNER_TEMP" && shasum -a 256 track-a.tar > track-a.sha256)
+          else
+            ./check "${{ matrix.check }}" 2>&1 | tee "$RUNNER_TEMP/check.log"
+          fi
           git diff --exit-code HEAD
           test -z "$(git ls-files --others --exclude-standard)"
+
+      - name: Pass the Track A build to replay
+        if: matrix.check == 'upstream'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: track-a-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/track-a.tar
+            ${{ runner.temp }}/track-a.sha256
 
       - name: Keep the verification log and available jet results
         if: always()
@@ -62,3 +77,35 @@ jobs:
           path: |
             ${{ runner.temp }}/check.log
             ${{ runner.temp }}/jets.json
+
+  replay:
+    needs: check
+    runs-on: macos-15
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: track-a-${{ github.sha }}
+          path: ${{ runner.temp }}
+
+      - name: Audit and replay the Track A modules from this run
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP" && shasum -a 256 -c track-a.sha256)
+          ./check upstream replay "$RUNNER_TEMP/track-a.tar" 2>&1 | tee "$RUNNER_TEMP/replay.log"
+          git diff --exit-code HEAD
+          test -z "$(git ls-files --others --exclude-standard)"
+
+      - name: Keep the replay log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: replay-${{ github.sha }}
+          path: ${{ runner.temp }}/replay.log

@@ -20,15 +20,43 @@ check_rust_tree() {
     fi
 }
 
-check_rust_tree
-if [[ $mode == all || $mode == upstream ]]; then
-    (
-        cd "$repo"
+# Hosted runners have six hours each. Carry this build's modules and any
+# extraction diagnostics into a second job. Local checks stay in one process.
+upstream() (
+    cd "$repo"
+    local phase=${1:-all} lean=rust/crates/core/proofs/lean
+    if [[ $phase == replay ]]; then
+        (
+            cd "$lean"
+            lake exe cache get
+            tar -xf "$2"
+        )
+    else
         just lean
         just spec-check
-        check_rust_tree
+    fi
+    check_rust_tree
+    if [[ $phase == build ]]; then
+        cd "$lean"
+        local modules=(.lake/build/lib/lean
+            .lake/packages/hax/.lake/build/lib/lean
+            .lake/packages/aeneas/backends/lean/.lake/build/lib/lean)
+        while IFS= read -r -d '' log; do modules+=("$log"); done < <(find . -name aeneas-error.log -print0)
+        COPYFILE_DISABLE=1 tar -cf "$2" "${modules[@]}"
+    else
         just verify-hygiene
-    )
+    fi
+)
+
+check_rust_tree
+if [[ $mode == all ]]; then
+    upstream
+elif [[ $mode == upstream ]]; then
+    if (( $# )) && [[ $# != 2 || ( $1 != build && $1 != replay ) || $2 != /* ]]; then
+        echo 'Usage: ./check upstream [build|replay /absolute/path/to/track-a.tar]' >&2
+        exit 2
+    fi
+    upstream "$@"
 fi
 if [[ $mode == all || $mode == binary ]]; then
     (
