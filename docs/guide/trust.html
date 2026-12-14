@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trust · Simplicity</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<article>
+<header>
+  <a class="brand" href="index.html" aria-label="Simplicity agreement guide">
+    <svg width="31" height="27" viewBox="0 0 32 28" aria-hidden="true">
+      <path fill="none" stroke="var(--left)" stroke-width="2" d="M4 5v5q0 5 5 5h7v9"/>
+      <path fill="none" stroke="var(--right)" stroke-width="2" d="M28 5v5q0 5-5 5h-7v9"/>
+      <circle fill="var(--left)" cx="4" cy="5" r="3.5"/><circle fill="var(--right)" cx="28" cy="5" r="3.5"/>
+      <path fill="currentColor" d="m16 19 4.5 4.5-4.5 4.5-4.5-4.5z"/>
+    </svg> Simplicity
+  </a>
+  <nav aria-label="Guide">
+    <a href="index.html">Overview</a>
+    <a href="roots.html">Roots</a>
+    <a href="execution.html">Execution</a>
+    <a href="tests.html">Tests</a>
+    <a href="trust.html" aria-current="page">Trust</a>
+  </nav>
+</header>
+<main>
+<div class="step">04 / 04</div>
+<h1>What still needs trust?</h1>
+<p class="lead">Lean checks that two definitions agree under stated assumptions. Applying that result to the libraries requires checking where each definition came from.</p>
+<h2>What the kernel checks</h2>
+<p>The <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/Audit.lean" target="_blank" rel="noopener">connector audit</a> checked 1,431 declarations across 30 modules, including 1,014 theorem declarations. These include helper results. The runner replays each module with <code>leanchecker</code>.</p>
+<p>The audit rejects local axioms, unsafe and opaque declarations. Its only allowed transitive axioms are <code>propext</code>, <code>Quot.sound</code> and <code>Classical.choice</code>.</p>
+<table>
+  <thead><tr><th>Boundary</th><th>Checked in Lean</th><th>Still supplied or assumed</th></tr></thead>
+  <tbody>
+    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/WireAgreement.lean#L53" target="_blank" rel="noopener">Bytes</a></td><td>0–31 bit reads, positive integers and closing a stream</td><td>Valid cursors and bit lengths that fit in 64 bits. Both decoders must still produce the same graph and types.</td></tr>
+    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/TypeAgreement.lean#L63" target="_blank" rel="noopener">Types</a></td><td>Type roots, clipped widths and product shortcuts</td><td>The same interpretation of each type and a well-formed table.</td></tr>
+    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/RustExecution.lean#L14" target="_blank" rel="noopener">Jets</a></td><td>34 scalar jet computations, including failure</td><td>Matching input and C frame operations. Native tests reach all 471 jets.</td></tr>
+    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/Coverage.lean#L92" target="_blank" rel="noopener">Coverage</a></td><td>Visits and branches give the same decision</td><td>Corresponding execution traces and initially clear Rust masks.</td></tr>
+  </tbody>
+</table>
+<h2>What to review</h2>
+<p><b>C.</b> Clang and the <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lift/clang_ast.py" target="_blank" rel="noopener">Python translators</a> interpret selected C fragments. They assume the tested integer widths, valid memory accesses, correct frame movement and portable SHA-256.</p>
+<p><b>Rust.</b> <a href="https://github.com/KyrylR/rust4simplicity/blob/ee9a7c358ac748661443b80e1655991d15ac8760/formal/README.md">Track A</a> relies on Hax, Charon, Aeneas and Rust models. Track B separately checks selected AArch64 routines.</p>
+<p><b>Both.</b> Review the shared specification, theorem premises and build inputs. The Lean kernel is trusted. The signed examples use synthetic transactions. Neither driver validates chain state.</p>
+<h2>Reproduce the checks</h2>
+<p>Use an Apple Silicon Mac with Git, Xcode command line tools and Nix flakes. Run these from the <a href="https://github.com/KyrylR/simplicity4clang2rust/tree/b45587c4d49d10c501cea623b44eba2034510377">connector checkout</a>.</p>
+<pre>./check connector
+./check upstream
+./check binary</pre>
+<p>The first command regenerates the C model and runs proofs and native tests. The other two reproduce Tracks A and B respectively.</p>
+<p>The <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/scripts/run-lean.sh" target="_blank" rel="noopener">proof checks</a> deliberately change five definitions. Six more changes test the <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/scripts/negative-controls.sh" target="_blank" rel="noopener">native harness</a>. Each change must trigger its expected failure.</p>
+<p class="small"><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/README.md#reproduce" target="_blank" rel="noopener">Setup</a> · <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/upstream.lock" target="_blank" rel="noopener">Pinned sources</a> · <a href="https://github.com/KyrylR/simplicity4clang2rust/actions/runs/49297238286">CI for b45587c</a> · <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/docs/proofs.md" target="_blank" rel="noopener">All premises</a></p>
+<footer class="next"><a href="tests.html">← Tests</a><a href="index.html">Overview →</a></footer>
+</main>
+</article>
+<script src="guide.js"></script>
+</body>
+</html>

@@ -15,6 +15,8 @@ The native suite found no opposite accept/reject verdict on corresponding inputs
 
 ## How to read the evidence
 
+Open [the HTML guide](docs/guide/index.html) locally to follow a commitment proof, try the budget limits and compare the two annex inputs.
+
 | Question | Start here |
 | --- | --- |
 | Which functions are proved, and under what assumptions? | [Proof map and trust boundary](docs/proofs.md) |

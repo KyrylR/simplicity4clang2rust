@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tests · Simplicity</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<article>
+<header>
+  <a class="brand" href="index.html" aria-label="Simplicity agreement guide">
+    <svg width="31" height="27" viewBox="0 0 32 28" aria-hidden="true">
+      <path fill="none" stroke="var(--left)" stroke-width="2" d="M4 5v5q0 5 5 5h7v9"/>
+      <path fill="none" stroke="var(--right)" stroke-width="2" d="M28 5v5q0 5-5 5h-7v9"/>
+      <circle fill="var(--left)" cx="4" cy="5" r="3.5"/><circle fill="var(--right)" cx="28" cy="5" r="3.5"/>
+      <path fill="currentColor" d="m16 19 4.5 4.5-4.5 4.5-4.5-4.5z"/>
+    </svg> Simplicity
+  </a>
+  <nav aria-label="Guide">
+    <a href="index.html">Overview</a>
+    <a href="roots.html">Roots</a>
+    <a href="execution.html">Execution</a>
+    <a href="tests.html" aria-current="page">Tests</a>
+    <a href="trust.html">Trust</a>
+  </nav>
+</header>
+<main>
+<div class="step">03 / 04</div>
+<h1>What did the libraries do?</h1>
+<p class="lead">We ran 777 disclosures through six checks each. All 4,662 outcomes matched after translating the error codes. The corpus includes deliberately failing cases.</p>
+<figure>
+  <div class="line"><h2>Spend outcomes</h2><span class="tag">4,662 calls per library</span></div>
+  <div class="chart" aria-hidden="true"><i class="pass" style="flex:1520"></i><i class="price" style="flex:2330"></i><i class="cmr" style="flex:777"></i><i class="other" style="flex:35"></i></div>
+  <div class="legend">
+    <i class="pass"></i><span>Accepted</span><b>1,520</b>
+    <i class="price"></i><span>Outside the budget interval</span><b>2,330</b>
+    <i class="cmr"></i><span>Wrong script CMR</span><b>777</b>
+    <i class="other"></i><span>Coverage, pruning, memory or jet failure</span><b>35</b>
+  </div>
+  <figcaption><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/docs/evidence.md" target="_blank" rel="noopener">Full breakdown</a> · Each case includes one deliberately wrong CMR.</figcaption>
+</figure>
+<h2>What differed?</h2>
+<p>Two extra programs requested widths of 2³¹ and 2³² bits. C clipped the latter to 2³² − 1. Both libraries rejected them. C reached the memory check. Rust stopped at type construction. Those programs fall outside the shared-table proof.</p>
+<figure>
+  <div class="line">
+    <h2>The annex marker</h2>
+    <div class="options" role="group" aria-label="Bytes passed to C">
+      <button type="button" data-switch="annex" aria-controls="payload" aria-pressed="true">Payload only</button>
+      <button type="button" data-switch="annex" aria-controls="marker" aria-pressed="false">Keep marker</button>
+    </div>
+  </div>
+  <div class="box">
+    <p>Witness annex <code>50 11 22</code> · Signature covers <code>11 22</code></p>
+    <div id="payload">
+      <p class="math good">Rust 11 22 ✓ &nbsp; C 11 22 ✓</p>
+      <p class="detail">Both accept. Elements removes the first byte before calling C. When the annex is just <code>50</code>, the payload is present and empty.</p>
+    </div>
+    <div id="marker" hidden>
+      <p class="math warn">Rust 11 22 ✓ &nbsp; C 50 11 22 ✗</p>
+      <p class="detail">Rust accepts. C rejects. We deliberately passed different inputs. Keeping the marker changed six signing digests and four verdicts across six controls.</p>
+    </div>
+  </div>
+  <figcaption>Matched inputs came from <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/spend/README.md" target="_blank" rel="noopener">22 signed spends</a>. Both sides accepted nine and rejected thirteen. The extra marker tests deliberately change the C input.</figcaption>
+</figure>
+<h2>Below the spend API</h2>
+<table class="observations">
+  <thead><tr><th>Native checks</th><th>Matches</th><th>What was compared</th></tr></thead>
+  <tbody>
+    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/native/wire.rs" target="_blank" rel="noopener">Bitstream</a></td><td>38,093,090</td><td>Read results and successful cursor positions</td></tr>
+    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/native/witness.py" target="_blank" rel="noopener">Witness</a></td><td>16,400</td><td>Digests at 16 bit offsets</td></tr>
+    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/native/compare.py" target="_blank" rel="noopener">Jets</a></td><td>15,868</td><td>All 471 Elements jets, including 114 rejected calls</td></tr>
+  </tbody>
+</table>
+<p>We also checked the upstream <code>rust-simplicity</code> library separately. <a href="https://github.com/BlockstreamResearch/rust-simplicity/issues/424">Issue #424</a> covers the annex getter, local allocation limits and a frame error message.</p>
+<footer class="next"><a href="execution.html">← Execution</a><a href="trust.html">Trust →</a></footer>
+</main>
+</article>
+<script src="guide.js"></script>
+</body>
+</html>

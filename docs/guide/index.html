@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · Simplicity</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<article>
+<header>
+  <a class="brand" href="index.html" aria-label="Simplicity agreement guide">
+    <svg width="31" height="27" viewBox="0 0 32 28" aria-hidden="true">
+      <path fill="none" stroke="var(--left)" stroke-width="2" d="M4 5v5q0 5 5 5h7v9"/>
+      <path fill="none" stroke="var(--right)" stroke-width="2" d="M28 5v5q0 5-5 5h-7v9"/>
+      <circle fill="var(--left)" cx="4" cy="5" r="3.5"/><circle fill="var(--right)" cx="28" cy="5" r="3.5"/>
+      <path fill="currentColor" d="m16 19 4.5 4.5-4.5 4.5-4.5-4.5z"/>
+    </svg> Simplicity
+  </a>
+  <nav aria-label="Guide">
+    <a href="index.html" aria-current="page">Overview</a>
+    <a href="roots.html">Roots</a>
+    <a href="execution.html">Execution</a>
+    <a href="tests.html">Tests</a>
+    <a href="trust.html">Trust</a>
+  </nav>
+</header>
+<main>
+<div class="step">Simplicity · C and Rust</div>
+<h1>Where do C and Rust agree?</h1>
+<p class="lead">Give both sides the same typed program and Lean can compare its roots and resource limits. Whether both sides build that program from arbitrary bytes remains open.</p>
+<figure>
+  <div class="line">
+    <h2>Two ways to check</h2>
+    <div class="options" role="group" aria-label="Evidence">
+      <button type="button" data-switch="mode" aria-controls="proof" aria-pressed="true">Lean proof</button>
+      <button type="button" data-switch="mode" aria-controls="native" aria-pressed="false">Native test</button>
+    </div>
+  </div>
+  <div class="box" id="proof">
+    <div class="map">
+      <div class="side c"><b>Simplicity C</b><span class="via">Clang · Python</span><div>C model in Lean</div></div>
+      <div class="side rust"><b>rust4simplicity</b><span class="via">Hax · Charon · Aeneas</span><div>Rust model in Lean</div></div>
+      <div class="join" aria-hidden="true"><i></i><i></i></div>
+      <div class="result">Shared Lean specification</div>
+    </div>
+    <p class="detail">Take a composition. For <em>any</em> two child digests, <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/RustAgreement.lean#L29-L31" target="_blank" rel="noopener"><code>rust_node_eq</code></a> proves that both sides produce the same 32 bytes. The translators are trusted.</p>
+  </div>
+  <div class="box" id="native" hidden>
+    <div class="map">
+      <div class="side c"><b>Simplicity C</b><span class="via">Compiled C</span><div>C spend API</div></div>
+      <div class="side rust"><b>rust4simplicity</b><span class="via">Compiled Rust</span><div>Rust spend API</div></div>
+      <div class="join" aria-hidden="true"><i></i><i></i></div>
+      <div class="result">4,662 matching results</div>
+    </div>
+    <p class="detail">We sent 777 disclosures through six checks each. The two libraries agreed on each outcome after we <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/admission/spend.rs" target="_blank" rel="noopener">mapped their error codes</a>. This only covers the inputs we tried.</p>
+  </div>
+</figure>
+<div class="chapters">
+  <a href="roots.html"><span class="digit">01</span><b>Roots</b><span>How does Lean compare a commitment byte by byte?</span></a>
+  <a href="execution.html"><span class="digit">02</span><b>Execution</b><span>When is a program within budget?</span></a>
+  <a href="tests.html"><span class="digit">03</span><b>Tests</b><span>What changed when C received the annex marker?</span></a>
+  <a href="trust.html"><span class="digit">04</span><b>Trust</b><span>What still depends on the translators?</span></a>
+</div>
+<p class="small">Compared at <a href="https://github.com/BlockstreamResearch/simplicity/tree/4e0beb5947b7e75ee7974d82a1447e89a0b4b5d6/C">C 4e0beb5</a> and <a href="https://github.com/KyrylR/rust4simplicity/tree/ee9a7c358ac748661443b80e1655991d15ac8760">Rust ee9a7c3</a>. <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/docs/proofs.md" target="_blank" rel="noopener">Proof map</a> · <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/docs/evidence.md" target="_blank" rel="noopener">Test results</a></p>
+</main>
+</article>
+<script src="guide.js"></script>
+</body>
+</html>

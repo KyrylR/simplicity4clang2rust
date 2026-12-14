@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Execution · Simplicity</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<article>
+<header>
+  <a class="brand" href="index.html" aria-label="Simplicity agreement guide">
+    <svg width="31" height="27" viewBox="0 0 32 28" aria-hidden="true">
+      <path fill="none" stroke="var(--left)" stroke-width="2" d="M4 5v5q0 5 5 5h7v9"/>
+      <path fill="none" stroke="var(--right)" stroke-width="2" d="M28 5v5q0 5-5 5h-7v9"/>
+      <circle fill="var(--left)" cx="4" cy="5" r="3.5"/><circle fill="var(--right)" cx="28" cy="5" r="3.5"/>
+      <path fill="currentColor" d="m16 19 4.5 4.5-4.5 4.5-4.5-4.5z"/>
+    </svg> Simplicity
+  </a>
+  <nav aria-label="Guide">
+    <a href="index.html">Overview</a>
+    <a href="roots.html">Roots</a>
+    <a href="execution.html" aria-current="page">Execution</a>
+    <a href="tests.html">Tests</a>
+    <a href="trust.html">Trust</a>
+  </nav>
+</header>
+<main>
+<div class="step">02 / 04</div>
+<h1>When may a program run?</h1>
+<p class="lead">Both implementations count cells, machine words, frames and cost. For the same well-formed program, <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/RustAdmission.lean#L59-L72" target="_blank" rel="noopener"><code>rust_admission_eq</code></a> proves they reach the same resource decision.</p>
+<figure>
+  <div class="line"><h2>Try the two boundaries</h2><span class="tag">1 WU minimum · 2 WU maximum</span></div>
+  <div class="box">
+    <label class="line" for="cost">Program cost <b><output id="amount" for="cost">1,000</output> mWU</b></label>
+    <input type="range" id="cost" min="0" max="3000" value="1000" step="1">
+    <div class="options" role="group" aria-label="Try a cost in milliweight">
+      <button type="button" data-cost="1000">1,000</button>
+      <button type="button" data-cost="1001">1,001</button>
+      <button type="button" data-cost="2000">2,000</button>
+      <button type="button" data-cost="2001">2,001</button>
+    </div>
+    <label class="check"><input id="excess" type="checkbox"> Use more than 5,242,880 cells</label>
+    <p class="detail" role="status" id="decision">Rejected. Cost must exceed 1,000 mWU.</p>
+  </div>
+  <figcaption>Illustration of <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/AdmissionC.lean#L68-L77" target="_blank" rel="noopener"><code>elementsCheck</code></a>. Memory comes first. Each budget endpoint is capped at 4,000,050 weight units (WU). One WU is 1,000 milliweight units (mWU).</figcaption>
+</figure>
+<h2>Where the assumptions matter</h2>
+<p>The node table must have at most eight million rows, children before parents and the root last. Both sides need matching prices, the same positive word width and space for their results. Live rows exclude FAIL. C expects nonnegative budgets with the minimum at most the maximum.</p>
+<p>Take the final two frames. C adds them with unsigned arithmetic. Rust saturates on overflow. <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/AdmissionRows.lean" target="_blank" rel="noopener">A bound on each row</a> rules out that difference for the covered programs.</p>
+<h2>Same output, different schedules</h2>
+<p>C can release a frame before the last call. The extracted Rust interpreter can keep it. <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/RustMachine.lean#L27-L44" target="_blank" rel="noopener"><code>rust_output_eq</code></a> compares their encoded results for nine Core operations with valid inputs, a compatible environment and enough workspace.</p>
+<p class="small">The operations are identity, unit, composition, pairing, left and right injection, case, take and drop. A C jet override is excluded.</p>
+<p><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/Workspace.lean#L79" target="_blank" rel="noopener">Workspace</a> proves the bounds fit 32-bit counters and the relevant type widths and padding are exact. The caller still provides memory and execution steps.</p>
+<p class="callout">The public Rust <code>verify_spend</code> uses a separate tail-call loop. <a href="tests.html">Native tests</a> exercise that path. A spend can pass admission and still fail its signature check.</p>
+<footer class="next"><a href="roots.html">← Roots</a><a href="tests.html">Tests →</a></footer>
+</main>
+</article>
+<script src="guide.js"></script>
+</body>
+</html>

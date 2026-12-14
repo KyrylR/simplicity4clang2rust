@@ -1,0 +1,135 @@
+/* Use the host palette when embedded. The fallbacks work offline. */
+:root {
+  color-scheme: light dark;
+  --ink: var(--foreground, light-dark(#1d2732, #e7eaf1));
+  --soft: color-mix(in srgb, var(--muted-foreground, light-dark(#566375, #adbacb)) 86%, var(--ink));
+  --line: var(--border, light-dark(#ccd4db, #3e4653));
+  --tint: var(--secondary, light-dark(#f1f5f7, #202732));
+  --left: light-dark(#07675d, #6dddc8);
+  --right: light-dark(#5842af, #b8a8ff);
+  --note: light-dark(#95501a, #f7b778);
+  --sans: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  --mono: var(--font-mono, ui-monospace, Menlo, monospace);
+  --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+* { box-sizing: border-box }
+body { margin: 0; color: var(--ink); font: 16px/1.52 var(--sans); font-variant-numeric: tabular-nums }
+article { width: min(92%, 760px); margin: auto }
+ol { padding-left: 22px }
+li + li { margin-top: 7px }
+.violet { color: var(--right) }
+#payload, #marker { margin-top: 12px }
+header, nav, .brand, .line, .options, .next { display: flex; align-items: center }
+header, .line, .next { justify-content: space-between; gap: 12px; flex-wrap: wrap }
+header { border-bottom: 1px solid var(--line); padding-block: 12px; margin-bottom: 28px }
+a { color: var(--left); text-decoration-thickness: 1px; text-underline-offset: 3px; overflow-wrap: anywhere }
+a:hover { text-decoration-thickness: 2px }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--ring, var(--right)); outline-offset: 3px }
+.brand, nav a { color: inherit; text-decoration: none }
+.brand { gap: 9px; font-size: 18px; font-weight: 650; letter-spacing: -.04em }
+nav { gap: clamp(12px, 3vw, 24px); font-size: 14px; color: var(--soft) }
+nav a { padding-block: 5px; border-bottom: 2px solid transparent }
+nav a:hover, nav a[aria-current] { color: var(--ink); border-color: var(--left) }
+h1, h2, h3, p, figure, pre { margin: 0 }
+h1, h2 { font-family: var(--serif); font-weight: 500; text-wrap: balance }
+h1 { font-size: clamp(33px, 6.4vw, 50px); letter-spacing: -.045em; line-height: 1.08; margin: 6px 0 13px }
+h2 { font-size: clamp(24px, 4vw, 30px); letter-spacing: -.026em; line-height: 1.16; margin: 30px 0 9px }
+h3 { font-size: 17px; margin: 23px 0 6px }
+p, li { max-width: 72ch; text-wrap: pretty }
+p + p { margin-top: 11px }
+.lead { font-size: clamp(16px, 2.6vw, 19px); line-height: 1.45; max-width: 62ch }
+.step, .tag, code, pre, .digit { font-family: var(--mono) }
+code { font-size: .89em; overflow-wrap: anywhere }
+.step, .tag, .digit { font-size: 13px }
+.step, .digit { color: var(--left) }
+.small, figcaption { color: var(--soft); font-size: 14px }
+.next { border-top: 1px solid var(--line); padding-block: 16px; margin-top: 30px; font-size: 14px }
+.next a { text-decoration: none }
+.next a:hover, .chapters a:hover b { text-decoration: underline }
+.next a:last-child { margin-left: auto }
+.line h2, .line h3 { margin: 0 }
+figure { margin-block: 24px }
+figure .line { margin-bottom: 15px }
+.options { flex-wrap: wrap; gap: 4px }
+button { cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--ink);
+  border-radius: 7px; font: 500 14px/1.3 var(--sans); padding: 8px 13px }
+button[aria-pressed=true] { color: var(--background, light-dark(white, #161922)); background: var(--ink); border-color: var(--ink) }
+button:hover { border-color: var(--ink) }
+.box, pre { background: var(--tint); padding: 16px; border-radius: var(--radius, 12px) }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.65; margin: 15px 0 }
+figcaption { margin-top: 10px }
+.map { display: grid; grid-template-columns: 1fr 1fr; text-align: center; align-items: stretch }
+.map .c { --hue: var(--left) }
+.map .rust { --hue: var(--right) }
+.map .side { color: var(--hue); min-width: 0; display: grid; grid-template-rows: auto auto 1fr; justify-items: center }
+.side b { font-size: 16px }
+.side div { padding-inline: 6px; font-weight: 600; font-size: 15px; line-height: 1.25; display: flex; align-items: center }
+.side .via { display: grid; grid-template-columns: 1fr; justify-items: center; align-content: center;
+  font-size: 13px; color: var(--soft); margin: 5px 0; text-wrap: balance }
+.via:before, .via:after { content: ""; width: 1px; height: 12px; background: var(--hue); margin: 3px }
+.join { position: relative; grid-column: 1/-1; width: 50%; height: 32px; margin: 6px auto 0; display: flex }
+.join i { border-bottom: 1.5px solid var(--left); border-left: 1.5px solid var(--left); width: 50%;
+  height: 20px; border-radius: 0 0 0 10px }
+.join i + i { border-color: var(--right); transform: scaleX(-1) }
+.join:after { content: ""; position: absolute; left: 50%; height: 12px; border-left: 1.5px solid var(--ink); margin-top: 20px }
+.result { grid-column: 1/-1; margin: auto; font-weight: 650; padding: 4px 12px; border: 1px solid var(--line); border-radius: 7px }
+.detail { max-width: none; margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 15px }
+.chapters a { display: grid; grid-template-columns: 28px minmax(100px, 22%) 1fr 20px; gap: 8px; align-items: baseline;
+  padding: 13px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none }
+.chapters a:after { content: "→"; color: var(--left) }
+.chapters span:not(.digit) { color: var(--soft); font-size: 15px }
+.chapters { margin-top: 26px }
+.callout { border-left: 3px solid var(--note); padding-left: 15px; margin: 20px 0 }
+.callout strong { color: var(--note) }
+table { width: 100%; text-align: left; border-collapse: collapse; font-size: 15px; margin-block: 16px }
+th, td { padding: 9px 12px 9px 0; vertical-align: top; border-bottom: 1px solid var(--line) }
+th:last-child, td:last-child { padding-right: 0 }
+th { font-size: 13px; color: var(--soft); font-weight: 560 }
+th:first-child, td:first-child, .observations td:nth-child(2) { white-space: nowrap }
+td:first-child { font-weight: 540 }
+.observations td:nth-child(2), .observations th:nth-child(2) { text-align: right; padding-right: 14px }
+summary { cursor: pointer; color: var(--left); font-weight: 550 }
+details { margin: 16px 0 }
+summary:focus-visible { outline: 2px solid var(--ring, var(--right)); outline-offset: 3px }
+.math { font: 16px/1.5 var(--mono); overflow-wrap: anywhere }
+input { accent-color: var(--left); width: 100%; margin: 7px 0 }
+label { font-size: 14px }
+.check { display: flex; align-items: center; gap: 8px; margin-top: 10px; cursor: pointer }
+.check input { width: 18px; height: 18px; margin: 0 }
+.good { color: var(--left) }
+.warn { color: var(--note) }
+.chart { display: flex; gap: 2px; height: 12px; margin: 18px 0; border-radius: 3px; overflow: hidden }
+.chart i, .legend i { background: var(--swatch) }
+.legend { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 12px; align-items: center; font-size: 15px }
+.legend i { border-radius: 2px; width: 10px; height: 10px }
+.legend b { text-align: right }
+.pass { --swatch: var(--left) }
+.price { --swatch: var(--right) }
+.cmr { --swatch: var(--note) }
+.other { --swatch: var(--soft) }
+[hidden] { display: none !important }
+@media (max-width: 620px) {
+  header { margin-bottom: 21px; gap: 8px }
+  nav { width: 100%; justify-content: space-between; gap: 4px; font-size: 13px }
+  .chapters a { grid-template-columns: 22px 1fr 15px; gap: 1px 8px }
+  .chapters a:after { grid-area: 1/3 }
+  .chapters span:not(.digit) { grid-column: 2/3 }
+  table { font-size: 14px }
+  th, td { padding: 7px 6px 7px 0; hyphens: auto }
+  .observations td:nth-child(2) { padding-right: 9px }
+  .side b { font-size: 14px }
+  .side div { text-wrap: balance }
+  .side div, .side .via { font-size: 13px }
+  .options button { font-size: 13px; padding: 8px 10px }
+  .math { font-size: 14px }
+}
+@media screen and (max-width: 340px) {
+  nav { font-size: 12px }
+  .options button { padding-inline: 7px }
+  table { font-size: 13px }
+}
+@media print {
+  nav, .next { display: none }
+  [hidden] { display: block !important }
+  .box, tr, h2 { break-inside: avoid }
+}
