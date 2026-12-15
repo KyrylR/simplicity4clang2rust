@@ -96,6 +96,9 @@ jobs:
 
       - name: Audit and replay the Track A modules from this run
         shell: bash
+        env:
+          # Each concurrent replay loads its own import environment.
+          LEAN_NUM_THREADS: 1
         run: |
           set -euo pipefail
           (cd "$RUNNER_TEMP" && shasum -a 256 -c track-a.sha256)
