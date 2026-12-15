@@ -28,7 +28,7 @@
 <main>
 <div class="step">02 / 04</div>
 <h1>When may a program run?</h1>
-<p class="lead">Both implementations count cells, machine words, frames and cost. For the same well-formed program, <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/RustAdmission.lean#L59-L72" target="_blank" rel="noopener"><code>rust_admission_eq</code></a> proves they reach the same resource decision.</p>
+<p class="lead">Both implementations count cells, machine words, frames and cost. For the same well-formed program, <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/lean/RustAdmission.lean#L59-L72" target="_blank" rel="noopener"><code>rust_admission_eq</code></a> proves they reach the same resource decision.</p>
 <figure>
   <div class="line"><h2>Try the two boundaries</h2><span class="tag">1 WU minimum · 2 WU maximum</span></div>
   <div class="box">
@@ -43,15 +43,15 @@
     <label class="check"><input id="excess" type="checkbox"> Use more than 5,242,880 cells</label>
     <p class="detail" role="status" id="decision">Rejected. Cost must exceed 1,000 mWU.</p>
   </div>
-  <figcaption>Illustration of <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/AdmissionC.lean#L68-L77" target="_blank" rel="noopener"><code>elementsCheck</code></a>. Memory comes first. Each budget endpoint is capped at 4,000,050 weight units (WU). One WU is 1,000 milliweight units (mWU).</figcaption>
+  <figcaption>Illustration of <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/lean/AdmissionC.lean#L68-L77" target="_blank" rel="noopener"><code>elementsCheck</code></a>. Memory comes first. Each budget endpoint is capped at 4,000,050 weight units (WU). One WU is 1,000 milliweight units (mWU).</figcaption>
 </figure>
 <h2>Where the assumptions matter</h2>
 <p>The node table must have at most eight million rows, children before parents and the root last. Both sides need matching prices, the same positive word width and space for their results. Live rows exclude FAIL. C expects nonnegative budgets with the minimum at most the maximum.</p>
-<p>Take the final two frames. C adds them with unsigned arithmetic. Rust saturates on overflow. <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/AdmissionRows.lean" target="_blank" rel="noopener">A bound on each row</a> rules out that difference for the covered programs.</p>
+<p>Take the final two frames. C adds them with unsigned arithmetic. Rust saturates on overflow. <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/lean/AdmissionRows.lean" target="_blank" rel="noopener">A bound on each row</a> rules out that difference for the covered programs.</p>
 <h2>Same output, different schedules</h2>
-<p>C can release a frame before the last call. The extracted Rust interpreter can keep it. <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/RustMachine.lean#L27-L44" target="_blank" rel="noopener"><code>rust_output_eq</code></a> compares their encoded results for nine Core operations with valid inputs, a compatible environment and enough workspace.</p>
+<p>C can release a frame before the last call. The extracted Rust interpreter can keep it. <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/lean/RustMachine.lean#L27-L44" target="_blank" rel="noopener"><code>rust_output_eq</code></a> compares their encoded results for nine Core operations with valid inputs, a compatible environment and enough workspace.</p>
 <p class="small">The operations are identity, unit, composition, pairing, left and right injection, case, take and drop. A C jet override is excluded.</p>
-<p><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/Workspace.lean#L79" target="_blank" rel="noopener">Workspace</a> proves the bounds fit 32-bit counters and the relevant type widths and padding are exact. The caller still provides memory and execution steps.</p>
+<p><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/lean/Workspace.lean#L79" target="_blank" rel="noopener">Workspace</a> proves the bounds fit 32-bit counters and the relevant type widths and padding are exact. The caller still provides memory and execution steps.</p>
 <p class="callout">The public Rust <code>verify_spend</code> uses a separate tail-call loop. <a href="tests.html">Native tests</a> exercise that path. A spend can pass admission and still fail its signature check.</p>
 <footer class="next"><a href="roots.html">← Roots</a><a href="tests.html">Tests →</a></footer>
 </main>

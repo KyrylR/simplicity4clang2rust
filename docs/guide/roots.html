@@ -52,13 +52,13 @@
       <p class="detail">Only the first child contributes. Changing the second child can affect execution while leaving this root unchanged.</p>
     </div>
   </div>
-  <figcaption><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/ReferenceC.lean" target="_blank" rel="noopener">Translated C rules</a> · Each block uses a tag-specific initial state and two 256-bit halves.</figcaption>
+  <figcaption><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/lean/ReferenceC.lean" target="_blank" rel="noopener">Translated C rules</a> · Each block uses a tag-specific initial state and two 256-bit halves.</figcaption>
 </figure>
 <h2>How the proof works</h2>
 <ol>
-  <li><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/Compression.lean" target="_blank" rel="noopener">Compression</a> proves the portable SHA-256 step for every starting state and input block.</li>
-  <li><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/Commitments.lean" target="_blank" rel="noopener">Commitments</a> checks the initial state and the layout for each of 13 node tags.</li>
-  <li><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/RustAgreement.lean#L29-L31" target="_blank" rel="noopener"><code>rust_node_eq</code></a> uses the Rust proof for each tag. The final equality compares the serialized bytes.</li>
+  <li><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/lean/Compression.lean" target="_blank" rel="noopener">Compression</a> proves the portable SHA-256 step for every starting state and input block.</li>
+  <li><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/lean/Commitments.lean" target="_blank" rel="noopener">Commitments</a> checks the initial state and the layout for each of 13 node tags.</li>
+  <li><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/lean/RustAgreement.lean#L29-L31" target="_blank" rel="noopener"><code>rust_node_eq</code></a> uses the Rust proof for each tag. The final equality compares the serialized bytes.</li>
 </ol>
 <details>
   <summary>Read the Lean statement</summary>
@@ -68,10 +68,10 @@
   <p>The inputs are a tag and two digests. Lean proves that Rust returns a value and that its bytes equal the translated C result. This needs no assumption about hash collisions.</p>
 </details>
 <h2>From a node to a program</h2>
-<p><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/Roots.lean#L92-L103" target="_blank" rel="noopener"><code>arena_roots_eq</code></a> follows child links through a well-formed table of typed nodes. It covers commitment, intermediate identity, final identity and annotated roots. Hidden children supply digests. Live rows exclude FAIL.</p>
-<p>Identity roots also depend on witnesses. <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/lean/Witness.lean#L265" target="_blank" rel="noopener">Lean checks the hash padding</a> for every compact value. We still assume C reads the intended bits and zero-fills its buffer.</p>
+<p><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/lean/Roots.lean#L92-L103" target="_blank" rel="noopener"><code>arena_roots_eq</code></a> follows child links through a well-formed table of typed nodes. It covers commitment, intermediate identity, final identity and annotated roots. Hidden children supply digests. Live rows exclude FAIL.</p>
+<p>Identity roots also depend on witnesses. <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/lean/Witness.lean#L265" target="_blank" rel="noopener">Lean checks the hash padding</a> for every compact value. We still assume C reads the intended bits and zero-fills its buffer.</p>
 <div class="callout">
-  <strong><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/fixtures/OptionOffer/Program.base64" target="_blank" rel="noopener">OptionOffer</a></strong>
+  <strong><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/fixtures/OptionOffer/Program.base64" target="_blank" rel="noopener">OptionOffer</a></strong>
   <p>Both implementations produced this CMR. Both hit an assertion with the dummy transaction and zero witnesses.</p>
   <p><code>4ecdd17e49452f4ab131456623ac92e25b5e6658816d0c8dccb98a6807a21bb1</code></p>
 </div>

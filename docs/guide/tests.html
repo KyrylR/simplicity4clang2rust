@@ -38,7 +38,7 @@
     <i class="cmr"></i><span>Wrong script CMR</span><b>777</b>
     <i class="other"></i><span>Coverage, pruning, memory or jet failure</span><b>35</b>
   </div>
-  <figcaption><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/docs/evidence.md" target="_blank" rel="noopener">Full breakdown</a> · Each case includes one deliberately wrong CMR.</figcaption>
+  <figcaption><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/docs/evidence.md" target="_blank" rel="noopener">Full breakdown</a> · Each case includes one deliberately wrong CMR.</figcaption>
 </figure>
 <h2>What differed?</h2>
 <p>Two extra programs requested widths of 2³¹ and 2³² bits. C clipped the latter to 2³² − 1. Both libraries rejected them. C reached the memory check. Rust stopped at type construction. Those programs fall outside the shared-table proof.</p>
@@ -57,22 +57,22 @@
       <p class="detail">Both accept. Elements removes the first byte before calling C. When the annex is just <code>50</code>, the payload is present and empty.</p>
     </div>
     <div id="marker" hidden>
-      <p class="math warn">Rust 11 22 ✓ &nbsp; C 50 11 22 ✗</p>
+      <p class="math"><span class="good">Rust 11 22 ✓</span> &nbsp; <span class="warn">C 50 11 22 ✗</span></p>
       <p class="detail">Rust accepts. C rejects. We deliberately passed different inputs. Keeping the marker changed six signing digests and four verdicts across six controls.</p>
     </div>
   </div>
-  <figcaption>Matched inputs came from <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/spend/README.md" target="_blank" rel="noopener">22 signed spends</a>. Both sides accepted nine and rejected thirteen. The extra marker tests deliberately change the C input.</figcaption>
+  <figcaption>Matched inputs came from <a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/spend/README.md" target="_blank" rel="noopener">22 signed spends</a>. Both sides accepted nine and rejected thirteen. The extra marker tests deliberately change the C input.</figcaption>
 </figure>
 <h2>Below the spend API</h2>
 <table class="observations">
   <thead><tr><th>Native checks</th><th>Matches</th><th>What was compared</th></tr></thead>
   <tbody>
-    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/native/wire.rs" target="_blank" rel="noopener">Bitstream</a></td><td>38,093,090</td><td>Read results and successful cursor positions</td></tr>
-    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/native/witness.py" target="_blank" rel="noopener">Witness</a></td><td>16,400</td><td>Digests at 16 bit offsets</td></tr>
-    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/b45587c4d49d10c501cea623b44eba2034510377/native/compare.py" target="_blank" rel="noopener">Jets</a></td><td>15,868</td><td>All 471 Elements jets, including 114 rejected calls</td></tr>
+    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/native/wire.rs" target="_blank" rel="noopener">Bitstream</a></td><td>38,093,090</td><td>Read results and successful cursor positions</td></tr>
+    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/native/witness.py" target="_blank" rel="noopener">Witness</a></td><td>16,400</td><td>Digests at 16 bit offsets</td></tr>
+    <tr><td><a href="https://github.com/KyrylR/simplicity4clang2rust/blob/0b0a586c416ee2ffa56441cb0b9b51913a6b7080/native/compare.py" target="_blank" rel="noopener">Jets</a></td><td>15,868</td><td>All 471 Elements jets, including 114 rejected calls</td></tr>
   </tbody>
 </table>
-<p>We also checked the upstream <code>rust-simplicity</code> library separately. <a href="https://github.com/BlockstreamResearch/rust-simplicity/issues/424">Issue #424</a> covers the annex getter, local allocation limits and a frame error message.</p>
+<p>We also checked the upstream <code>rust-simplicity</code> library separately. <a href="https://github.com/BlockstreamResearch/rust-simplicity/issues/424" target="_blank" rel="noopener">Issue #424</a> covers the annex getter, local allocation limits and a frame error message.</p>
 <footer class="next"><a href="execution.html">← Execution</a><a href="trust.html">Trust →</a></footer>
 </main>
 </article>

@@ -90,6 +90,7 @@ td:first-child { font-weight: 540 }
 .observations td:nth-child(2), .observations th:nth-child(2) { text-align: right; padding-right: 14px }
 summary { cursor: pointer; color: var(--left); font-weight: 550 }
 details { margin: 16px 0 }
+details pre { font-size: 13px; letter-spacing: -.02em }
 summary:focus-visible { outline: 2px solid var(--ring, var(--right)); outline-offset: 3px }
 .math { font: 16px/1.5 var(--mono); overflow-wrap: anywhere }
 input { accent-color: var(--left); width: 100%; margin: 7px 0 }
